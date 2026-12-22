@@ -2,9 +2,9 @@
 version: "v0.4"
 
 project:
-  name: "Schlaefli-Haemers Spectral Algebra, Double-Blowup Synergy, and Kneser Helly Gaps in Zero-Error Relative Capacity"
+  name: "Schlaefli-Haemers All-Blocklength Zero-Error Capacity Separation, Double-Blowup Product Codes, and Kneser Fractional List-Capacity Gaps"
   description: >-
-    Unconditional Lean 4.37.1 + Mathlib v4.37.1 formalization (zero sorry, zero native_decide) of the algebraic, spectral, and combinatorial core underlying the 62-, 63-, and 74-vertex constructions for zero-error relative capacity (doi:10.5281/zenodo.25430009, addressing Charpenay, Le Treust, and Roumy, IEEE Trans. Inf. Theory 2026): (1) explicit 27-point Lorentz lattice construction in Z^7 of complementary Schlaefli/Clebsch graphs (S, B) satisfying R^2 = 6R + 5J; (2) exact Haemers matrix rank 7 over any field K; (3) injective double-blowup codeword embedding into join-apart product channels; (4) exact Kneser hypergraph Helly gap (pairwise blind k-subsets on 2k+1 vertices vs. chromatic transversal k+1 and fractional rate log_2((2k+1)/(k+1)) < 1); and (5) positive Schlaefli logarithmic synergy L = log_2(9/7) and rational R_2 gap certificates.
+    Unconditional Lean 4.37.1 + Mathlib v4.37.1 formalization (zero sorry, zero native_decide) of all-blocklength Shannon zero-error block-code capacity bounds on the 27-vertex Schlaefli/Clebsch complementary pair (alpha(B) = 6, exact C_0(S) = log_2 3 via tensored symmetric-idempotent Gram-Bessel certificates, Haemers tensor-rank bound C_0(B) <= log_2 7, C_0(S strong-product B) >= log_2 27, and super-additive block-rate gap >= log_2(9/7) for every blocklength n >= 1), double-blowup zero-error block codes in product channels, 62/63-vertex relative-rate non-reconstruction and 74-vertex all-blocklength weighted zero-error rate gaps addressing Open Questions 1 and 2 of Charpenay, Le Treust, and Roumy (IEEE Trans. Inf. Theory 2026; companion preprint doi:10.5281/zenodo.25430009), and exact fractional zero-error list-channel capacity log_2((2k+1)/(k+1)) on Kneser hypergraphs.
   authors:
     - "Aleksei Voskresenskii"
   license: "Apache-2.0"
@@ -21,14 +21,15 @@ sources:
       - "Aleksei Voskresenskii"
     id: "https://doi.org/10.5281/zenodo.25430009"
     type: "paper"
-    location: "Schlaefli-Haemers Rank-7 Pair, Double-Blowup Embedding, Synergy Certificates, and Kneser Helly Gap"
+    location: "All-Blocklength Schlaefli-Haemers Zero-Error Capacity Bounds, Double-Blowup Product Codes, 62/63/74-Vertex Relative-Rate Gaps, and Kneser Fractional List Capacity"
     relationship: "formalizes"
     license: "CC-BY-4.0"
     author_endorsement: "participated"
     note: >-
-      Formalizes the 27-point Lorentz construction of the Schlaefli/Clebsch complementary pair,
-      exact field-independent Haemers rank 7, injective double-blowup codeword construction,
-      Kneser hypergraph Helly gap, and exact logarithmic synergy certificates.
+      Formalizes unconditional all-blocklength zero-error block-code bounds on (S, B, Strong S B),
+      double-blowup zero-error product-channel codes, 62/63-vertex relative-rate peak non-reconstruction,
+      74-vertex all-blocklength weighted zero-error block-rate synergy gaps, and exact fractional
+      list-channel capacity on (2k+1)-vertex Kneser hypergraphs.
   - title: "Zero-Error Capacity Relative to a Marginal Distribution"
     authors:
       - "Ugo Charpenay"
@@ -38,13 +39,21 @@ sources:
     location: "IEEE Transactions on Information Theory, 2026"
     relationship: "background"
     note: "Poses Open Questions 1 and 2 on zero-error relative capacity reconstruction and Marton region gaps."
-    author_endorsement: "not-contacted" 
+    author_endorsement: "not-contacted"
+  - title: "On Some Eigenvalues of Graphs"
+    authors:
+      - "Willem H. Haemers"
+    type: "paper"
+    location: "Linear Algebra and its Applications 22 (1978), 73-91; IEEE Trans. Inf. Theory 25(2) (1979), 231-232"
+    relationship: "background"
+    note: "Introduces the matrix-rank upper bound on Shannon zero-error capacity for the Schlaefli/Clebsch pair."
+    author_endorsement: "not-applicable"
 
 related_formalizations: []
 
 status:
   scope: >-
-    Unconditionally proves all five advertised algebraic, spectral, blowup, and Kneser Helly-gap theorems in Challenge.lean (while asymptotic Fekete/typical-set bridges for Shannon-type relative capacity limits are additionally structured in CharpenayZeroError/Core.lean).
+    Unconditionally proves all four channel-level zero-error capacity, double-blowup product-code, 62/63/74-vertex relative-rate separation, and Kneser fractional list-capacity theorems in Challenge.lean across arbitrary blocklengths n >= 1 (with asymptotic Fekete/typical-set bridges additionally structured in CharpenayZeroError/Core.lean).
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -80,7 +89,10 @@ automation:
 
 fidelity:
   divergences: >-
-    none
+    All block-code capacity bounds and synergy gaps in Challenge.lean are proved directly at
+    every finite blocklength n >= 1 for zero-error block codes IsZeroErrorCode, while the 62-
+    and 63-vertex relative-rate non-reconstruction theorems take explicit concave/affine rate
+    envelope hypotheses summarizing typical-set mixing bounds.
 
 review:
   status: "self-assessed"
@@ -95,31 +107,26 @@ review:
 alignment:
   namespace: "CharpenayZeroError"
   statements:
-    - source: "27-line Lorentz Schlaefli pair and Bose-Mesner identity R^2 = 6R + 5J"
-      lean: "CharpenayZeroError.schlaefli_pair_and_bose_mesner"
+    - source: "Schlaefli-Haemers all-blocklength zero-error capacity bounds and log_2(9/7) super-additivity"
+      lean: "CharpenayZeroError.schlaefli_haemers_all_blocklength_capacity_separation"
       module: "Solution"
       status: "proved"
-      note: "Constructs complementary graphs (S, B) on Fin 27 without native_decide and proves R^2 = 6R + 5J."
-    - source: "Field-independent Haemers rank 7"
-      lean: "CharpenayZeroError.schlaefli_haemers_rank_seven"
+      note: "Proves rank 7 over every Field K, alpha(B) = 6, exact n-shot capacity 3^n on S, Haemers tensor-rank bound <= 7^n on B, 27^n on Strong S B, and per-symbol rate gap >= log_2(9/7) for all n >= 1."
+    - source: "Double-blowup zero-error block-code construction in product channels"
+      lean: "CharpenayZeroError.double_blowup_product_channel_zero_error_code"
       module: "Solution"
       status: "proved"
-      note: "Proves (Rmat K).rank = 7 over every Field K."
-    - source: "Double-blowup codeword injectivity"
-      lean: "CharpenayZeroError.double_blowup_injective"
+      note: "Proves pairwise WordApart zero-error distinguishability and additive block rate for M_0 * M_1 * M_2 double-blowup codes in ProductJoinChannel G."
+    - source: "62/63-vertex relative-rate non-reconstruction and 74-vertex all-blocklength weighted rate gap"
+      lean: "CharpenayZeroError.charpenay_relative_capacity_and_74_vertex_gap"
       module: "Solution"
       status: "proved"
-      note: "Proves injectivity of the fill double-blowup embedding under JoinApart separation."
-    - source: "Kneser hypergraph Helly gap and fractional rate < 1"
-      lean: "CharpenayZeroError.kneser_helly_gap_and_fractional_rate"
+      note: "Proves disjoint optimal coupling sets under identical input support, an injective non-factor-optimal continuum of maximizers, and strict gamma * log_2(9/7) > gamma^2 * log_2(9/7) > 0 block-rate gaps on the 74-vertex channel family."
+    - source: "Kneser hypergraph list-confusion channel: exact fractional capacity vs. pairwise blindness"
+      lean: "CharpenayZeroError.kneser_hypergraph_list_vs_pairwise_zero_error_gap"
       module: "Solution"
       status: "proved"
-      note: "Proves pairwise blindness, exact transversal size k+1, and log_2((2k+1)/(k+1)) < 1."
-    - source: "Logarithmic Schlaefli synergy and R_2 gap certificates"
-      lean: "CharpenayZeroError.schlaefli_synergy_and_R2_certificates"
-      module: "Solution"
-      status: "proved"
-      note: "Proves log_2(27) - log_2(3) - log_2(7) = log_2(9/7) > 0 and strict R_1/R_2 synergy defects."
+      note: "Proves pairwise intersections of (k+1)-lists, exact resolving subalphabet size k+1, and exact maximum fractional list-packing rate IsGreatest = log_2((2k+1)/(k+1)) in (0, 1)."
 
 acknowledgements: >-
   Lean 4 (v4.37.1), Mathlib4, leanprover/comparator, and the Palomar Registry maintainers.

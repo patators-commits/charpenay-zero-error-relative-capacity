@@ -2,11 +2,10 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "CharpenayZeroError.schlaefli_pair_and_bose_mesner",
-    "CharpenayZeroError.schlaefli_haemers_rank_seven",
-    "CharpenayZeroError.double_blowup_injective",
-    "CharpenayZeroError.kneser_helly_gap_and_fractional_rate",
-    "CharpenayZeroError.schlaefli_synergy_and_R2_certificates"
+    "CharpenayZeroError.schlaefli_haemers_all_blocklength_capacity_separation",
+    "CharpenayZeroError.double_blowup_product_channel_zero_error_code",
+    "CharpenayZeroError.charpenay_relative_capacity_and_74_vertex_gap",
+    "CharpenayZeroError.kneser_hypergraph_list_vs_pairwise_zero_error_gap"
   ],
   "definition_names": [],
   "permitted_axioms": [
