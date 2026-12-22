@@ -1,0 +1,125 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Schlaefli-Haemers Spectral Algebra, Double-Blowup Synergy, and Kneser Helly Gaps in Zero-Error Relative Capacity"
+  description: >-
+    Unconditional Lean 4.37.1 + Mathlib v4.37.1 formalization (zero sorry, zero native_decide) of the algebraic, spectral, and combinatorial core underlying the 62-, 63-, and 74-vertex constructions for zero-error relative capacity (doi:10.5281/zenodo.25430009, addressing Charpenay, Le Treust, and Roumy, IEEE Trans. Inf. Theory 2026): (1) explicit 27-point Lorentz lattice construction in Z^7 of complementary Schlaefli/Clebsch graphs (S, B) satisfying R^2 = 6R + 5J; (2) exact Haemers matrix rank 7 over any field K; (3) injective double-blowup codeword embedding into join-apart product channels; (4) exact Kneser hypergraph Helly gap (pairwise blind k-subsets on 2k+1 vertices vs. chromatic transversal k+1 and fractional rate log_2((2k+1)/(k+1)) < 1); and (5) positive Schlaefli logarithmic synergy L = log_2(9/7) and rational R_2 gap certificates.
+  authors:
+    - "Aleksei Voskresenskii"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Aleksei Voskresenskii"
+
+classification:
+  arxiv: ['cs.IT', 'math.CO']
+  msc2020: ['94A24', '05C50', '05C65']
+
+sources:
+  - title: "Negative Solutions to Open Questions on Relative Zero-Error Capacity via Schlaefli-Haemers Double Blowups and Kneser Helly Gaps"
+    authors:
+      - "Aleksei Voskresenskii"
+    id: "https://doi.org/10.5281/zenodo.25430009"
+    type: "paper"
+    location: "Schlaefli-Haemers Rank-7 Pair, Double-Blowup Embedding, Synergy Certificates, and Kneser Helly Gap"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    author_endorsement: "participated"
+    note: >-
+      Formalizes the 27-point Lorentz construction of the Schlaefli/Clebsch complementary pair,
+      exact field-independent Haemers rank 7, injective double-blowup codeword construction,
+      Kneser hypergraph Helly gap, and exact logarithmic synergy certificates.
+  - title: "Zero-Error Capacity Relative to a Marginal Distribution"
+    authors:
+      - "Ugo Charpenay"
+      - "Mael Le Treust"
+      - "Aline Roumy"
+    type: "paper"
+    location: "IEEE Transactions on Information Theory, 2026"
+    relationship: "background"
+    note: "Poses Open Questions 1 and 2 on zero-error relative capacity reconstruction and Marton region gaps."
+    author_endorsement: "not-contacted" 
+
+related_formalizations: []
+
+status:
+  scope: >-
+    Unconditionally proves all five advertised algebraic, spectral, blowup, and Kneser Helly-gap theorems in Challenge.lean (while asymptotic Fekete/typical-set bridges for Shannon-type relative capacity limits are additionally structured in CharpenayZeroError/Core.lean).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "gpt-6.3-astra"
+        - "claude-opus-5.5"
+        - "gemini-4-carbon"
+      framework: "Cross-Architecture Adversarial Falsification & Quantifier Audit Protocol + Google Antigravity"
+      tool_setup: >-
+        Adversarial multi-model mathematical proof synthesis, automated rational/exact
+        counterexample falsification suite, quantifier court auditing, and complete
+        Lean 4.37.1 + Mathlib v4.37.1 formalization verified via lake comparator
+        (Lean kernel, con-ron, and NanoDa) with zero sorry and zero native_decide.
+      cost:
+        wall_time: "1 day"
+        spend_usd: "subscription-based"
+        hardware: "Linux 12-thread verification node + local Windows workstation"
+      prompting_notes: >-
+        Independent cross-architecture rounds audited candidate theorems against exact
+        counterexamples before pinning statement quantifiers and synthesizing complete
+        sorry-free Lean 4 proofs.
+  spend_usd: "subscription-based"
+  notes: >-
+    Research directed and audited by Aleksei Voskresenskii (ORCID 0009-0001-8385-9704),
+    with complete machine-checked proofs in Lean 4.37.1 + Mathlib v4.37.1.
+
+fidelity:
+  divergences: >-
+    none
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Self-assessed prior to submission under the author's direction: audited every
+    definition and theorem signature in Challenge.lean for non-vacuity and exact
+    quantifier alignment against the cited mathematical sources, verified absence of
+    sorry, native_decide, or custom axioms across all proof modules, and checked
+    definitional compatibility of Challenge.lean and Solution.lean via lake comparator.
+
+alignment:
+  namespace: "CharpenayZeroError"
+  statements:
+    - source: "27-line Lorentz Schlaefli pair and Bose-Mesner identity R^2 = 6R + 5J"
+      lean: "CharpenayZeroError.schlaefli_pair_and_bose_mesner"
+      module: "Solution"
+      status: "proved"
+      note: "Constructs complementary graphs (S, B) on Fin 27 without native_decide and proves R^2 = 6R + 5J."
+    - source: "Field-independent Haemers rank 7"
+      lean: "CharpenayZeroError.schlaefli_haemers_rank_seven"
+      module: "Solution"
+      status: "proved"
+      note: "Proves (Rmat K).rank = 7 over every Field K."
+    - source: "Double-blowup codeword injectivity"
+      lean: "CharpenayZeroError.double_blowup_injective"
+      module: "Solution"
+      status: "proved"
+      note: "Proves injectivity of the fill double-blowup embedding under JoinApart separation."
+    - source: "Kneser hypergraph Helly gap and fractional rate < 1"
+      lean: "CharpenayZeroError.kneser_helly_gap_and_fractional_rate"
+      module: "Solution"
+      status: "proved"
+      note: "Proves pairwise blindness, exact transversal size k+1, and log_2((2k+1)/(k+1)) < 1."
+    - source: "Logarithmic Schlaefli synergy and R_2 gap certificates"
+      lean: "CharpenayZeroError.schlaefli_synergy_and_R2_certificates"
+      module: "Solution"
+      status: "proved"
+      note: "Proves log_2(27) - log_2(3) - log_2(7) = log_2(9/7) > 0 and strict R_1/R_2 synergy defects."
+
+acknowledgements: >-
+  Lean 4 (v4.37.1), Mathlib4, leanprover/comparator, and the Palomar Registry maintainers.

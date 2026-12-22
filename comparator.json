@@ -1,0 +1,17 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "CharpenayZeroError.schlaefli_pair_and_bose_mesner",
+    "CharpenayZeroError.schlaefli_haemers_rank_seven",
+    "CharpenayZeroError.double_blowup_injective",
+    "CharpenayZeroError.kneser_helly_gap_and_fractional_rate",
+    "CharpenayZeroError.schlaefli_synergy_and_R2_certificates"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
