@@ -26,8 +26,9 @@ project:
     s >= 1 to |A| <= 2^|I| with asymptotically tight multi-letter 0-typical achievability
     2^(2m) <= |A| (m + 1)^2 on Fin 2 x Fin m; and on Par S B (unconstrained capacity 27), tilted
     Lovasz handle packing (repSTilt) combined with 9-coloring of B proves positive-tolerance rate
-    loss |A| <= (80/3)^|I| < 27^|I| whenever sum_{v in N0} p(v) + 10*delta <= 1/8 (instantiated on
-    disjoint-support p0, q0 at delta = 1/80), while W11-supported 0-typical first marginals obey
+    loss |A| <= (80/3)^|I| < 27^|I| whenever sum_{v in N0} p(v) + 10*delta <= 1/8 (certified on p0
+    at delta = 1/80, paired with the disjoint-support comparison marginal q0 uniform on N0), while
+    W11-supported 0-typical first marginals obey
     |A| <= 21^|I| (21/27 = 7/9 < 1).
   authors:
     - "Aleksei Voskresenskii"

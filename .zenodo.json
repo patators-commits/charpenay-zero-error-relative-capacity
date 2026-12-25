@@ -1,0 +1,36 @@
+{
+  "title": "Zero-Error Product Capacities on Genuinely Confusable Schlafli Channels, Coloring-Haemers Subchannel Collapse, and Quantified Exponential Typical-Code Rate Loss",
+  "upload_type": "software",
+  "description": "<p>Unconditional Lean 4.37.1 + Mathlib v4.37.1 formalization (zero sorry, zero native_decide) of exact zero-error parallel block capacities on products of genuinely confusable graphs and quantified positive-tolerance and constant-composition exponential rate losses for typical zero-error codes: (1) Sharp capacities, non-complementary synergy, and coloring-Haemers subchannel collapse on products of two genuinely confusable factors: proves that the 27-line Schlafli meeting-line graph S, the 29-symbol non-uniform confusable join G = ConfusableJoin S (CompleteSep 2), and the 11-line closed-neighborhood subchannel SW11 are all genuinely confusable with identical exact capacity Exact S 3, Exact G 3, Exact SW11 3, while the skew-line graph B is genuinely confusable with Hit B 6 and Upper B 7; proves that both Par S B and the non-complementary 29 x 27 product Par G B are genuinely confusable yet achieve Exact (Par S B) 27 and Exact (Par G B) 27 across all finite block lengths (strictly exceeding 3 * 7 = 21), whereas replacing S or G by the capacity-3 subchannel SW11 collapses parallel capacity to Upper (Par SW11 B) 21 (strictly improving on the 3 * 9 = 27 Lovasz orthonormal product bound via fiber 3-coloring combined with 7-dimensional Haemers biorthogonal fitting); and (2) Quantified exponential rate loss and matching multi-letter achievability for constrained marginals: proves that on G (unconstrained capacity 3), every marginal p, tolerance delta, and delta-typical zero-error code with s = p(inr 0) + p(inr 1) - 2*delta &gt; 0 obeys |A| &lt;= (9 / (3 + s))^|I| with 9 / (3 + s) &lt; 3 across all nonempty blocks I, sharpening at s &gt;= 1 to |A| &lt;= 2^|I| with asymptotically tight multi-letter 0-typical achievability 2^(2m) &lt;= |A| (m + 1)^2 on Fin 2 x Fin m; and on Par S B (unconstrained capacity 27), tilted Lovasz handle packing (repSTilt) combined with 9-coloring of B proves positive-tolerance rate loss |A| &lt;= (80/3)^|I| &lt; 27^|I| whenever sum_{v in N0} p(v) + 10*delta &lt;= 1/8 (certified on p0 at delta = 1/80, paired with the disjoint-support comparison marginal q0 uniform on N0), while W11-supported 0-typical first marginals obey |A| &lt;= 21^|I| (21/27 = 7/9 &lt; 1).</p><p>Verified in Lean 4.37.1 + Mathlib v4.37.1 with zero <code>sorry</code> and zero <code>native_decide</code> across three independent Lean 4 kernels (<code>Lean v4.37.1</code>, <code>con-ron</code>, and <code>NanoDa</code>) via <code>lake comparator</code>, connected to the Action Sufficiency formal research program (<a href=\"https://doi.org/10.5281/zenodo.25601139\">doi:10.5281/zenodo.25601139</a>).</p>",
+  "creators": [
+    {
+      "name": "Voskresenskii, Aleksei",
+      "affiliation": "Independent Researcher",
+      "orcid": "0009-0001-8385-9704"
+    }
+  ],
+  "license": "Apache-2.0",
+  "keywords": [
+    "Lean 4",
+    "Mathlib",
+    "formal verification",
+    "Action Sufficiency Theory",
+    "cs.IT",
+    "math.CO",
+    "MSC 94A24",
+    "MSC 05C50",
+    "MSC 05C69"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.25601139",
+      "relation": "references",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "https://github.com/patators-commits/charpenay-zero-error-relative-capacity",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}

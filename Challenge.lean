@@ -150,8 +150,9 @@ and `δ`-typical zero-error code `TypicalCode G p δ x` with positive right-comp
 the polynomial type factor `(m + 1)^2`: `2^(2m) ≤ |A| (m + 1)^2`; and
 (3) on `Par S B` (`Exact (Par S B) 27`), tilted Lovász handle packing (`repSTilt`) combined with
 `9`-coloring of `B` proves positive-tolerance exponential rate loss `|A| ≤ (80 / 3)^|I|` (`80 / 3 < 27`)
-whenever `∑_{v ∈ N0} p(v) + 10δ ≤ 1/8` (instantiated on disjoint-support distributions `p0, q0` at
-positive tolerance `δ = 1/80`), while `W11`-supported `0`-typical first marginals suffer the
+whenever `∑_{v ∈ N0} p(v) + 10δ ≤ 1/8` (certified on `p0` at positive tolerance `δ = 1/80`, paired
+with the disjoint-support comparison marginal `q0` uniform on `N0`), while `W11`-supported `0`-typical
+first marginals suffer the
 Haemers–coloring exponential rate drop `|A| ≤ 21^|I|` (`21 / 27 = 7 / 9 < 1`). -/
 theorem quantified_typical_exponential_rate_loss :
     (∀ (I A : Type) [Fintype I] [Fintype A] [Nonempty I] (p : J → ℚ) (δ : ℚ) (x : A → I → J),
