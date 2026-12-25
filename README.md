@@ -1,15 +1,14 @@
-# Zero-Error Block & Relative Typical Capacity: Tensor Orthonormal Kraft Packing, Biorthogonal Haemers Bounds, the 27-Line Schläfli Graphs, and Strict Typical-Code Sub-Multiplicativity
+# Zero-Error Product Capacities on Genuinely Confusable Schläfli Channels, Coloring–Haemers Subchannel Collapse, and Quantified Exponential Typical-Code Rate Loss
 
 [![ORCID 0009-0001-8385-9704](https://img.shields.io/badge/ORCID-0009--0001--8385--9704-a6ce39)](https://orcid.org/0009-0001-8385-9704)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-Unconditional **Lean 4.37.1 + Mathlib v4.37.1** (`0 sorry`, `0 native_decide`) formalization of operational zero-error block codes (`Code G x`), Lovász orthonormal tensor Kraft packing (`Rep`), Haemers biorthogonal rank bounds (`Fit`), the 27-line Schläfli cubic-surface graphs (`G0`, `G1`), and `L_∞`-typical zero-error codes (`TypicalCode`).
+Unconditional **Lean 4.37.1 + Mathlib v4.37.1** (`0 sorry`, `0 native_decide`) formalization of exact zero-error parallel block capacities on products of genuinely confusable channels and quantified positive-tolerance and constant-composition exponential rate losses for $L_\infty$-typical zero-error codes.
 
 ## Main Formalized Theorems (`Challenge.lean` / `Solution.lean`)
 
-1. **`CharpenayZeroError.orthonormal_kraft_and_biorthogonal_haemers_bounds`** — Proves that every orthonormal representation `Rep G p Y` implies the universal finite-block `Kraft G p` inequality (`∑_a ∏_i p(x_{a,i}) ≤ 1`), is closed under parallel products `Par` and confusable joins `ConfusableJoin`, and yields `Upper G m`, while every biorthogonal fitting `Fit G Y` yields `Upper G |Y|`.
-2. **`CharpenayZeroError.schlafli_27_lines_haemers_and_exact_parallel_capacity`** — Constructs the 27-line Schläfli cubic-surface graphs `G0 = B` and `G1 = S` on `X = Fin 27` via the Lorentzian `I_{1,6}` pairing `D`, proving `Upper G0 7`, `Upper G1 8`, `Kraft B (fun _ => 1/9)`, `Kraft S (fun _ => 1/3)`, `Exact S 3`, and `Exact (Par S (CompleteSep 8)) (3 * 8)` (`24 < 27`).
-3. **`CharpenayZeroError.operational_typical_code_bounds_and_strict_marginal_obstruction`** — Proves the exponential `L_∞`-typical zero-error code rate bound `|A| ≤ exp(|I| ∑_v (p(v) + δ)(-log w(v)))` across all block lengths `I` and tolerances `δ`, paired with strict constant-composition finite-block sub-multiplicativity `|A| < m^|I|` (and `|A| < 24^|I|` on `Par S (CompleteSep 8)`) for every nontrivial `0`-typical parallel code.
+1. **`CharpenayZeroError.genuinely_confusable_product_capacities_and_synergy`** — Proves that the $27$-line Schläfli meeting-line graph `S`, the $29$-symbol non-uniform confusable join `G = ConfusableJoin S (CompleteSep 2)`, and the $11$-line closed-neighborhood subchannel `SW11` are all genuinely confusable with identical exact capacity `Exact S 3`, `Exact G 3`, and `Exact SW11 3`, while the skew-line graph `B` satisfies `GenuinelyConfusable B`, `Hit B 6`, and `Upper B 7`. Both `Par S B` and the non-complementary $29 \times 27$ product `Par G B` are themselves genuinely confusable yet achieve `Exact (Par S B) 27` and `Exact (Par G B) 27` across all block lengths ($27 > 3 \cdot 7 = 21$), whereas replacing `S` or `G` by the capacity-$3$ subchannel `SW11` collapses parallel capacity to `Upper (Par SW11 B) 21` ($21 < 27$, strictly improving on the $3 \cdot 9 = 27$ Lovász orthonormal product bound via fiber $3$-coloring combined with $7$-dimensional Haemers fitting).
+2. **`CharpenayZeroError.quantified_typical_exponential_rate_loss`** — Proves closed-form positive-tolerance exponential rate loss $|A| \le (9 / (3 + s))^{|I|}$ with $9 / (3 + s) < 3$ ($s = p(\mathrm{inr}\,0) + p(\mathrm{inr}\,1) - 2\delta > 0$) across all nonempty blocks `I` on `G`, sharpening at $s \ge 1$ to $|A| \le 2^{|I|}$ paired with asymptotically tight multi-letter `0`-typical codes achieving $2^{2m} \le |A| (m + 1)^2$ on `Fin 2 × Fin m`; and on `Par S B` (`Exact (Par S B) 27`), proves positive-tolerance rate loss $|A| \le (80/3)^{|I|} < 27^{|I|}$ via tilted Lovász handles (`repSTilt`) whenever $\sum_{v \in N_0} p(v) + 10\delta \le 1/8$ (instantiated on disjoint-support `p0, q0` at $\delta = 1/80$), and $|A| \le 21^{|I|}$ ($21/27 = 7/9$) on `W11`-supported `0`-typical marginals.
 
 ## Building and Verifying
 
@@ -20,5 +19,3 @@ lake build
 ruby scripts/validate-formalization.rb
 ./scripts/verify-comparator.sh
 ```
-
-Submissions to Palomar use [https://submit.palomar-registry.org/](https://submit.palomar-registry.org/).

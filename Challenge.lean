@@ -1,248 +1,179 @@
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Data.Fintype.BigOperators
-public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.BigOperators.Fin
-public import Mathlib.Data.Fin.VecNotation
+public import Mathlib.Data.Fintype.BigOperators
 
 @[expose] public section
 
-noncomputable section
-open scoped Classical BigOperators
-open Finset
-
 namespace CharpenayZeroError
 
-/-!
-# Zero-Error Block & Relative Typical Capacity: Tensor Orthonormal Kraft Packing, Biorthogonal Haemers Rank Bounds, the 27-Line Schläfli Graphs, and Strict Typical-Code Sub-Multiplicativity
-
-Standalone operational formalization of zero-error block codes (`Code G x`) and `L_∞`-typical
-zero-error codes (`TypicalCode G H p q δ x`):
-1. General orthonormal Lovász representation (`Rep`) → multiplicative tensor `Kraft` inequality
-   across arbitrary finite block lengths `I`, closed under parallel product `Par` (`tensorW`) and
-   confusable join `ConfusableJoin` (`mix`), plus biorthogonal Haemers fitting (`Fit`) → universal
-   block-capacity bound `Upper G (Fintype.card Y)`;
-2. Explicit 27-line Schläfli cubic-surface construction (`X = Fin 27`, `G0 = B`, `G1 = S` via the
-   Lorentzian `I_{1,6}` intersection pairing `D`): proves `Upper G0 7` (7-dimensional Haemers fit),
-   `Upper G1 8` (8-dimensional shifted Haemers fit), `Exact S 3` (via explicit 28-dimensional
-   association-scheme Gram representation `repS` and 3-line triangle witness), and exact parallel
-   capacity `Exact (Par S (CompleteSep 8)) (3 * 8)` (`24 < 27 = |X|`);
-3. Operational `L_∞`-typical zero-error code bounds: general exponential Kraft-typical rate bound
-   `|A| ≤ exp(|I| ∑_v (p(v) + δ)(-log w(v)))` for all `δ`-typical zero-error block codes, paired
-   with strict constant-composition finite-block sub-multiplicativity `|A| < m^|I|` (and
-   `|A| < 24^|I|` on `Par S (CompleteSep 8)`) for every nontrivial `0`-typical parallel code.
--/
-
-/-- Zero-error distinguishability relation on channel input alphabet `V` (distinct inputs `x, y`
-are zero-error distinguishable iff `G x y`). -/
+/-- Zero-error distinguishability relation on channel input alphabet `V`. -/
 abbrev Sep (V : Type) := V → V → Prop
 
-variable {V W Y Z I A : Type}
+/-- Noiseless `k`-ary channel: every pair of distinct symbols is distinguishable. -/
+def CompleteSep (k : ℕ) : Sep (Fin k) := fun i j => i ≠ j
 
-/-- Noiseless `m`-ary channel: every pair of distinct letters is zero-error distinguishable. -/
-def CompleteSep (m : ℕ) : Sep (Fin m) := fun x y => x ≠ y
+/-- Parallel (OR-product / co-normal) zero-error channel on `V × W`. -/
+def Par {V W : Type} (g : Sep V) (h : Sep W) : Sep (V × W) :=
+  fun a b => g a.1 b.1 ∨ h a.2 b.2
 
-/-- Confusable join of two channels: cross-component pairs cannot be distinguished (`False`). -/
-def ConfusableJoin (G : Sep V) (H : Sep W) : Sep (V ⊕ W)
-  | .inl x, .inl y => G x y
-  | .inr x, .inr y => H x y
+/-- Confusable join on `V ⊕ W`: cross-component pairs are indistinguishable (`False`). -/
+def ConfusableJoin {V W : Type} (g : Sep V) (h : Sep W) : Sep (V ⊕ W)
+  | .inl a, .inl b => g a b
+  | .inr a, .inr b => h a b
   | _, _ => False
 
-/-- Disjoint sum of two channels: cross-component pairs are always distinguishable (`True`). -/
-def DisjointChannel (G : Sep V) (H : Sep W) : Sep (V ⊕ W)
-  | .inl x, .inl y => G x y
-  | .inr x, .inr y => H x y
+/-- Disjoint sum on `V ⊕ W`: cross-component pairs are distinguishable (`True`). -/
+def DisjointChannel {V W : Type} (g : Sep V) (h : Sep W) : Sep (V ⊕ W)
+  | .inl a, .inl b => g a b
+  | .inr a, .inr b => h a b
   | _, _ => True
 
-/-- Parallel (OR-product / co-normal) zero-error channel: two pairs are distinguishable iff either
-coordinate is distinguishable. -/
-def Par (G : Sep V) (H : Sep W) : Sep (V × W) :=
-  fun x y => G x.1 y.1 ∨ H x.2 y.2
+/-- Genuine confusability: there exists a distinct pair of indistinguishable inputs. -/
+def GenuinelyConfusable {V : Type} (g : Sep V) : Prop := ∃ a b, a ≠ b ∧ ¬g a b
 
-/-- Zero-error block code `x : A → I → V` over index block `I`: every distinct pair of messages
-is distinguishable in at least one coordinate `i : I`. -/
-def Code (G : Sep V) (x : A → I → V) : Prop :=
-  ∀ a b, a ≠ b → ∃ i, G (x a i) (x b i)
+/-- Operational zero-error block code `x : A → I → V` over coordinate block `I`. -/
+def Code {V A I : Type} (g : Sep V) (x : A → I → V) : Prop :=
+  ∀ a b, a ≠ b → ∃ i, g (x a i) (x b i)
 
-/-- Single-letter zero-error clique / distinguishability witness of size `m`. -/
-def Hit (G : Sep V) (m : ℕ) : Prop :=
-  ∃ x : Fin m → V, ∀ a b, a ≠ b → G (x a) (x b)
+/-- Single-letter zero-error code existence of size `m`. -/
+def Hit {V : Type} (g : Sep V) (m : ℕ) : Prop :=
+  ∃ (A : Type) (_ : Fintype A) (x : A → Fin 1 → V), Code g x ∧ Fintype.card A = m
 
-/-- Universal exponential block-capacity upper bound `|A| ≤ m^|I|` across all finite block lengths `I`. -/
-def Upper (G : Sep V) (m : ℕ) : Prop :=
+/-- Universal exponential block-capacity upper bound `|A| ≤ m^|I|` across all finite blocks `I`. -/
+def Upper {V : Type} (g : Sep V) (m : ℕ) : Prop :=
   ∀ (I A : Type) [Fintype I] [Fintype A] (x : A → I → V),
-    Code G x → Fintype.card A ≤ m ^ Fintype.card I
+    Code g x → Fintype.card A ≤ m ^ Fintype.card I
 
-/-- Exact zero-error capacity value `m`: achieved in 1 letter (`Hit G m`) and universally upper-bounded
-across all block lengths (`Upper G m`). -/
-def Exact (G : Sep V) (m : ℕ) : Prop := Hit G m ∧ Upper G m
+/-- Exact all-blocklength zero-error capacity `m`: achieved in 1 letter and valid for all blocks. -/
+def Exact {V : Type} (g : Sep V) (m : ℕ) : Prop := Hit g m ∧ Upper g m
 
-/-- Multiplicative tensor Kraft packing inequality `∑_a ∏_i w(x_{a,i}) ≤ 1` for all zero-error block codes. -/
-def Kraft (G : Sep V) (w : V → ℝ) : Prop :=
+/-- Multiplicative tensor Kraft packing inequality `∑_a ∏_i w(x_{a,i}) ≤ 1`. -/
+def Kraft {V : Type} (g : Sep V) (w : V → ℚ) : Prop :=
   ∀ (I A : Type) [Fintype I] [Fintype A] (x : A → I → V),
-    Code G x → (∑ a, ∏ i, w (x a i)) ≤ 1
+    Code g x → ∑ a, ∏ i, w (x a i) ≤ 1
 
-/-- Uniform weight `1 / m` on `V`. -/
-def flat (m : ℕ) {V : Type} : V → ℝ := fun _ => (m : ℝ)⁻¹
-/-- Sum-alphabet weight `Sum.elim p q`. -/
-def mix (p : V → ℝ) (q : W → ℝ) : V ⊕ W → ℝ := Sum.elim p q
-/-- Product-alphabet tensor weight `(x, y) ↦ p x * q y`. -/
-def tensorW (p : V → ℝ) (q : W → ℝ) : V × W → ℝ :=
-  fun z => p z.1 * q z.2
+/-- Empirical symbol frequency `|{i : I | u i = v}| / |I|` of codeword `u`. -/
+def EmpFreq {V I : Type} [DecidableEq V] [Fintype I] (u : I → V) (v : V) : ℚ :=
+  ((Finset.univ.filter fun i => u i = v).card : ℚ) / Fintype.card I
 
-/-- Euclidean inner product `∑_j u_j v_j` over finite coordinate space `Y`. -/
-def dot [Fintype Y] (u v : Y → ℝ) : ℝ := ∑ j, u j * v j
+/-- `L_∞`-typicality `max_v |EmpFreq(u, v) - p(v)| ≤ δ`. -/
+def LinfTypical {V I : Type} [DecidableEq V] [Fintype I] (p : V → ℚ) (δ : ℚ) (u : I → V) : Prop :=
+  ∀ v, |EmpFreq u v - p v| ≤ δ
 
-/-- Orthonormal Lovász representation of distinguishability graph `G` with vertex weights `w`
-in finite-dimensional space `Y → ℝ`. -/
-structure Rep (G : Sep V) (w : V → ℝ) (Y : Type) [Fintype Y] where
-  h : Y → ℝ
-  v : V → Y → ℝ
-  hh : dot h h = 1
-  vh : ∀ x, dot (v x) h = w x
-  vv : ∀ x, dot (v x) (v x) = w x
-  orth : ∀ x y, G x y → dot (v x) (v y) = 0
+/-- Operational `δ`-typical zero-error block code under marginal `p`. -/
+def TypicalCode {V A I : Type} [DecidableEq V] [Fintype I] (g : Sep V)
+    (p : V → ℚ) (δ : ℚ) (x : A → I → V) : Prop :=
+  Code g x ∧ ∀ a, LinfTypical p δ (x a)
 
-/-- Biorthogonal Haemers fitting representation of distinguishability graph `G` in `Y → ℝ`. -/
-structure Fit (G : Sep V) (Y : Type) [Fintype Y] where
-  l : V → Y → ℝ
-  r : V → Y → ℝ
-  diag : ∀ x, dot (l x) (r x) = 1
-  orth : ∀ x y, G x y → dot (l x) (r y) = 0
-
-/-- The 27-vertex alphabet of the lines on a smooth cubic surface (Schläfli configuration). -/
+/-- The 27-vertex alphabet of lines on a smooth cubic surface (Schläfli configuration). -/
 abbrev X := Fin 27
 
-/-- Bitmask encoding the 27 exceptional classes `E_1..E_6`, `F_{ij}`, `G_1..G_6` in `Pic(S)` (`I_{1,6}`). -/
-def mask (i : ℕ) : ℕ :=
-  ([1, 2, 4, 8, 16, 32, 3, 5, 9, 17, 33, 6, 10, 18, 34,
-    12, 20, 36, 24, 40, 48, 62, 61, 59, 55, 47, 31] : List ℕ).getD i 0
+/-- Enumeration of the 15 unordered pairs in `{0,..,5}` indexing the exceptional lines `F_{ij}`. -/
+def pair6 : ℕ → ℕ × ℕ
+  | 0 => (0,1) | 1 => (0,2) | 2 => (0,3) | 3 => (0,4) | 4 => (0,5)
+  | 5 => (1,2) | 6 => (1,3) | 7 => (1,4) | 8 => (1,5)
+  | 9 => (2,3) | 10 => (2,4) | 11 => (2,5)
+  | 12 => (3,4) | 13 => (3,5) | _ => (4,5)
 
-/-- Right Lorentzian `I_{1,6}` coordinate vector in `ℤ^7` of line `i` on the cubic surface. -/
-def line (i j : ℕ) : ℤ :=
-  if j = 0 then (if i < 6 then 0 else if i < 21 then 1 else 2)
-  else if mask i / 2 ^ (j - 1) % 2 = 1 then
-    (if i < 6 then 1 else -1) else 0
+/-- Lorentzian `I_{1,6}` divisor coordinates in `Pic(S) ≅ ℤ^{1,6}` of the 27 lines. -/
+def D (v : X) (k : Fin 7) : ℤ :=
+  if v.val < 6 then if k.val = v.val + 1 then 1 else 0
+  else if v.val < 12 then
+    if k.val = 0 then 2 else if k.val = v.val - 5 then 0 else -1
+  else
+    let p := pair6 (v.val - 12)
+    if k.val = 0 then 1 else if k.val = p.1 + 1 ∨ k.val = p.2 + 1 then -1 else 0
 
-/-- Left Lorentzian `I_{1,6}` signature-flipped vector `(-v_0, v_1, ..., v_6)`. -/
-def leftLine (i j : ℕ) : ℤ := if j = 0 then -line i j else line i j
+/-- Lorentzian `I_{1,6}` intersection pairing (`-1` self, `1` meeting lines, `0` skew lines). -/
+def L_int (u v : X) : ℤ :=
+  D u 0 * D v 0 - (D u 1 * D v 1 + D u 2 * D v 2 + D u 3 * D v 3 +
+    D u 4 * D v 4 + D u 5 * D v 5 + D u 6 * D v 6)
 
-/-- Deterministic integer finite sum `∑_{k < n} f k`. -/
-def zs : ℕ → (ℕ → ℤ) → ℤ
-  | 0, _ => 0
-  | n + 1, f => zs n f + f n
+/-- Schläfli meeting-line distinguishability graph (`10`-regular on `27` vertices). -/
+abbrev S : Sep X := fun u v => L_int u v = 1
 
-/-- Intersection pairing `D(i, j) ∈ {1, 0, -1}` of the 27 lines in `Pic(S)` (`1` on diagonal, `0` skew, `-1` meeting). -/
-def D (i j : ℕ) : ℤ := zs 7 fun k => leftLine i k * line j k
+/-- Complementary Schläfli skew-line distinguishability graph (`16`-regular on `27` vertices). -/
+abbrev B : Sep X := fun u v => u ≠ v ∧ L_int u v = 0
 
-/-- Schläfli skew-line distinguishability graph `B` (`D i j = 0`). -/
-def B (i j : X) : Prop := D i j = 0
-/-- Complementary Schläfli meeting-line distinguishability graph `S` (`D i j = -1`). -/
-def S (i j : X) : Prop := D i j = -1
+/-- `29`-symbol confusable-join alphabet `X ⊕ Fin 2`. -/
+abbrev J := X ⊕ Fin 2
 
-/-- `G0`: skew lines on the cubic surface are distinguishable (`B`). -/
-abbrev G0 : Sep X := B
-/-- `G1`: intersecting lines on the cubic surface are distinguishable (`S`). -/
-abbrev G1 : Sep X := S
+/-- Non-uniform confusable-join channel `ConfusableJoin S (CompleteSep 2)` of capacity `3`. -/
+def G : Sep J := ConfusableJoin S (CompleteSep 2)
 
-/-- Exact marginal empirical-type equivalence across messages `a, b : A`. -/
-def SameType [Fintype I] (x : A → I → V) : Prop :=
-  ∀ a b : A, ∀ v : V,
-    (Finset.univ.filter fun i => x a i = v).card =
-    (Finset.univ.filter fun i => x b i = v).card
+/-- Closed `11`-line neighborhood `{0} ∪ N_S(0)` on the cubic surface. -/
+abbrev W11 (v : X) : Prop := v = 0 ∨ S 0 v
 
-/-- Symbol occurrence count `|{i : I | x i = v}|` in codeword `x`. -/
-def occ [Fintype I] (x : I → V) (v : V) : ℕ :=
-  (Finset.univ.filter fun i => x i = v).card
+/-- Induced `11`-symbol meeting-line subchannel on `W11` (retaining exact capacity `3`). -/
+abbrev SW11 : Sep {v : X // W11 v} := fun u v => S u.1 v.1
 
-/-- Empirical letter frequency `occ(x, v) / |I|`. -/
-def empFreq [Fintype I] (x : I → V) (v : V) : ℝ :=
-  (occ x v : ℝ) / Fintype.card I
+/-- Open `10`-line `S`-neighborhood `N_S(0) ⊆ X`. -/
+def N0 : Finset X := Finset.univ.filter (S 0)
 
-/-- `L_∞`-typicality predicate `max_v |empFreq(x, v) - p(v)| ≤ δ`. -/
-def LinfTypical [Fintype I] (p : V → ℝ) (δ : ℝ) (x : I → V) : Prop :=
-  ∀ v, |empFreq x v - p v| ≤ δ
+/-- Right-supported uniform binary marginal on `J = X ⊕ Fin 2`. -/
+def binaryP : J → ℚ := Sum.elim (fun _ => 0) (fun _ => 1 / 2)
 
-/-- Jointly `δ`-typical zero-error code over parallel channel `Par G H` with marginals `(p, q)`. -/
-def TypicalCode [Fintype I] (G : Sep V) (H : Sep W) (p : V → ℝ)
-    (q : W → ℝ) (δ : ℝ) (x : A → I → V × W) : Prop :=
-  Code (Par G H) x ∧ ∀ a, LinfTypical p δ (fun i => (x a i).1) ∧
-    LinfTypical q δ (fun i => (x a i).2)
+/-- Marginal supported off `N_S(0)` (`17` lines `{0} ∪ N_B(0)`). -/
+def p0 (v : X) : ℚ := if S 0 v then 0 else 1 / 17
 
-/-- **Tensor Orthonormal Kraft Packing & Biorthogonal Haemers Block-Capacity Framework**:
-(1) every orthonormal representation `Rep G p Y` induces the universal block-length `Kraft G p`
-inequality (`∑_a ∏_i p(x_{a,i}) ≤ 1`), is closed under parallel tensor products `Par G H` (`tensorW p q`)
-and confusable joins `ConfusableJoin G H` (`mix p q`), and implies `Upper G m` whenever `1 ≤ m · p(v)`; and
-(2) every biorthogonal fitting `Fit G Y` forces linear independence of tensor codewords and hence
-universal exponential block-capacity bound `Upper G (Fintype.card Y)`. -/
-theorem orthonormal_kraft_and_biorthogonal_haemers_bounds :
-    (∀ {V Y : Type} [Fintype Y] {G : Sep V} {p : V → ℝ},
-      Nonempty (Rep G p Y) → Kraft G p) ∧
-    (∀ {V W Y Z : Type} [Fintype Y] [Fintype Z] {G : Sep V} {H : Sep W} {p : V → ℝ} {q : W → ℝ},
-      Nonempty (Rep G p Y) → Nonempty (Rep H q Z) →
-      Nonempty (Rep (Par G H) (tensorW p q) (Y × Z)) ∧
-      Nonempty (Rep (ConfusableJoin G H) (mix p q) (Y × Z))) ∧
-    (∀ {V : Type} {G : Sep V} {p : V → ℝ} {m : ℕ},
-      Kraft G p → (∀ v, 1 ≤ (m : ℝ) * p v) → Upper G m) ∧
-    (∀ {V Y : Type} [Fintype Y] {G : Sep V},
-      Nonempty (Fit G Y) → Upper G (Fintype.card Y)) := by
+/-- Disjoint-support marginal uniform on `N_S(0)` (`10` lines meeting line `0`). -/
+def q0 (v : X) : ℚ := if S 0 v then 1 / 10 else 0
+
+/-- **Sharp Zero-Error Capacities, Non-Complementary Synergy & Coloring–Haemers Subchannel Collapse on Products of Genuinely Confusable Graphs**:
+(1) the meeting-line graph `S` (`27` symbols), the non-uniform confusable join `G = ConfusableJoin S (CompleteSep 2)`
+(`29` symbols), the `11`-line closed-neighborhood subchannel `SW11`, and the skew-line graph `B` (`27` symbols)
+are all genuinely confusable, with `Exact S 3`, `Exact G 3`, `Exact SW11 3`, `Hit B 6`, and `Upper B 7`;
+(2) both the complementary product `Par S B` and the non-complementary `29 × 27` product `Par G B`
+are themselves genuinely confusable, yet achieve exact all-blocklength zero-error capacity
+`Exact (Par S B) 27` and `Exact (Par G B) 27`, strictly exceeding `(3 * 7)^|I| = 21^|I|` (`3 * 7 < 27`); while
+(3) replacing `S` or `G` by the capacity-`3` subchannel `SW11` collapses parallel capacity from `27^|I|`
+down to `Upper (Par SW11 B) 21` (`21 < 27`, strictly improving on the `3 * 9 = 27` Lovász orthonormal
+product bound via fiber `3`-coloring combined with `7`-dimensional Haemers rank). -/
+theorem genuinely_confusable_product_capacities_and_synergy :
+    GenuinelyConfusable S ∧ GenuinelyConfusable B ∧
+    Exact S 3 ∧ Hit B 6 ∧ Upper B 7 ∧ Exact (Par S B) 27 ∧
+    GenuinelyConfusable G ∧ GenuinelyConfusable SW11 ∧
+    GenuinelyConfusable (Par S B) ∧ GenuinelyConfusable (Par G B) ∧
+    Exact G 3 ∧ Exact SW11 3 ∧ Exact (Par G B) 27 ∧ Upper (Par SW11 B) 21 ∧
+    3 * 7 < 27 := by
   sorry
 
-/-- **Exact Capacities & Haemers/Lovász Separation on the 27-Line Schläfli Cubic-Surface Graphs**:
-on the 27-line Schläfli alphabet `X = Fin 27` with Lorentzian `I_{1,6}` intersection pairing `D`:
-(1) `D` satisfies `(i = j → D i j = 1)`, `(i ≠ j → D i j = 0 ∨ D i j = -1)`, and `D i j = D j i`;
-(2) biorthogonal Haemers fittings yield `Upper G0 7` (skew lines) and `Upper G1 8` (meeting lines),
-while orthonormal association-scheme Gram representations yield `Kraft B (fun _ => 1/9)` and
-`Kraft S (fun _ => 1/3)`; and
-(3) `Exact S 3`, `Exact (CompleteSep 8) 8`, and `Exact (Par S (CompleteSep 8)) (3 * 8)` hold across
-all finite block lengths, with `3 * 8 < Fintype.card X` (`24 < 27`). -/
-theorem schlafli_27_lines_haemers_and_exact_parallel_capacity :
-    (∀ i j : X, (i = j → D i j = 1) ∧ (i ≠ j → D i j = 0 ∨ D i j = -1) ∧ D i j = D j i) ∧
-    Upper G0 7 ∧
-    Upper G1 8 ∧
-    Kraft B (fun _ => (1 / 9 : ℝ)) ∧
-    Kraft S (fun _ => (1 / 3 : ℝ)) ∧
-    Exact S 3 ∧
-    Exact (CompleteSep 8) 8 ∧
-    Exact (Par S (CompleteSep 8)) (3 * 8) ∧
-    3 * 8 < Fintype.card X := by
-  sorry
-
-/-- **Operational `L_∞`-Typical Zero-Error Code Rate Bound & Strict Constant-Composition Sub-Multiplicativity**:
-(1) for every finite alphabet `V`, weight `0 < w(v) ≤ 1` satisfying `Kraft G w`, marginal `p : V → ℝ`,
-tolerance `δ : ℝ`, and `δ`-typical zero-error block code `x : A → I → V`,
-`|A| ≤ exp(|I| ∑_v (p(v) + δ)(-log w(v)))` (instantiating on `S` with `w ≡ 1/3`); and
-(2) for every symmetric channel pair `(G, H)` satisfying `Upper (Par G H) m` and every nontrivial
-(`∃ a ≠ b`) exact marginal-type code `TypicalCode G H p q 0 x`, strict sub-multiplicativity
-`|A| < m ^ |I|` holds (in particular `|A| < (3 * 8) ^ |I|` for every nontrivial `0`-typical code on
-`Par S (CompleteSep 8)`). -/
-theorem operational_typical_code_bounds_and_strict_marginal_obstruction :
-    (∀ {V I A : Type} [Fintype V] [Fintype I] [Fintype A]
-      {G : Sep V} {w p : V → ℝ} {δ : ℝ} {x : A → I → V},
-      Kraft G w → (∀ v, 0 < w v) → (∀ v, w v ≤ 1) →
-      Code G x → (∀ a, LinfTypical p δ (x a)) →
-      (Fintype.card A : ℝ) ≤
-        Real.exp (Fintype.card I * ∑ v, (p v + δ) * -Real.log (w v))) ∧
-    (∀ {I A : Type} [Fintype I] [Fintype A]
-      {p : X → ℝ} {δ : ℝ} {x : A → I → X},
-      Code S x → (∀ a, LinfTypical p δ (x a)) →
-      (Fintype.card A : ℝ) ≤
-        Real.exp (Fintype.card I * ∑ v : X, (p v + δ) * -Real.log ((1 / 3 : ℝ)))) ∧
-    (∀ {V W I A : Type} [Fintype I] [Fintype A]
-      {G : Sep V} {H : Sep W} {p : V → ℝ} {q : W → ℝ} {m : ℕ}
-      {x : A → I → V × W},
-      Upper (Par G H) m →
-      (∀ u v, G u v → G v u) → (∀ u v, H u v → H v u) →
-      TypicalCode G H p q 0 x →
-      ∀ a b : A, a ≠ b → Fintype.card A < m ^ Fintype.card I) ∧
-    (∀ {I A : Type} [Fintype I] [Fintype A]
-      {p : X → ℝ} {q : Fin 8 → ℝ} {x : A → I → X × Fin 8},
-      TypicalCode S (CompleteSep 8) p q 0 x →
-      ∀ a b : A, a ≠ b → Fintype.card A < (3 * 8) ^ Fintype.card I) := by
+/-- **Quantified Positive-Tolerance & Constant-Composition Exponential Rate Loss with Matching Multi-Letter Achievability**:
+(1) on `G = ConfusableJoin S (CompleteSep 2)` (`Exact G 3`), every marginal `p`, tolerance `δ`,
+and `δ`-typical zero-error code `TypicalCode G p δ x` with positive right-component weight
+`s = p(.inr 0) + p(.inr 1) - 2δ > 0` satisfies the closed-form exponential upper bound
+`|A| ≤ (9 / (3 + s))^|I|` with `9 / (3 + s) < 3` across all nonempty blocks `I`, sharpening at
+`s ≥ 1` to `|A| ≤ 2^|I|`;
+(2) multi-letter `0`-typical codes over `Fin 2 × Fin m` match the `s = 1` endpoint base `2` up to
+the polynomial type factor `(m + 1)^2`: `2^(2m) ≤ |A| (m + 1)^2`; and
+(3) on `Par S B` (`Exact (Par S B) 27`), tilted Lovász handle packing (`repSTilt`) combined with
+`9`-coloring of `B` proves positive-tolerance exponential rate loss `|A| ≤ (80 / 3)^|I|` (`80 / 3 < 27`)
+whenever `∑_{v ∈ N0} p(v) + 10δ ≤ 1/8` (instantiated on disjoint-support distributions `p0, q0` at
+positive tolerance `δ = 1/80`), while `W11`-supported `0`-typical first marginals suffer the
+Haemers–coloring exponential rate drop `|A| ≤ 21^|I|` (`21 / 27 = 7 / 9 < 1`). -/
+theorem quantified_typical_exponential_rate_loss :
+    (∀ (I A : Type) [Fintype I] [Fintype A] [Nonempty I] (p : J → ℚ) (δ : ℚ) (x : A → I → J),
+      TypicalCode G p δ x → 0 < p (.inr 0) + p (.inr 1) - 2 * δ →
+      (Fintype.card A : ℚ) ≤
+        (9 / (3 + (p (.inr 0) + p (.inr 1) - 2 * δ))) ^ Fintype.card I ∧
+      9 / (3 + (p (.inr 0) + p (.inr 1) - 2 * δ)) < 3) ∧
+    (∀ (I A : Type) [Fintype I] [Fintype A] (p : J → ℚ) (δ : ℚ) (x : A → I → J),
+      TypicalCode G p δ x → 1 ≤ p (.inr 0) + p (.inr 1) - 2 * δ →
+      Fintype.card A ≤ 2 ^ Fintype.card I) ∧
+    (∀ m : ℕ, 0 < m → ∃ (A : Type) (_ : Fintype A) (x : A → (Fin 2 × Fin m) → J),
+      TypicalCode G binaryP 0 x ∧ 2 ^ (2 * m) ≤ Fintype.card A * (m + 1) ^ 2) ∧
+    (∀ (I A : Type) [Fintype I] [Fintype A] [Nonempty I] (p : X → ℚ) (δ : ℚ) (x : A → I → X × X),
+      Code (Par S B) x → (∀ a, LinfTypical p δ (fun i => (x a i).1)) →
+      ∑ v ∈ N0, p v + 10 * δ ≤ 1 / 8 →
+      (Fintype.card A : ℚ) ≤ (80 / 3 : ℚ) ^ Fintype.card I) ∧
+    ((80 / 3 : ℚ) < 27 ∧ ∑ v, p0 v = 1 ∧ ∑ v, q0 v = 1 ∧
+      (∀ v, min (p0 v) (q0 v) = 0) ∧ ∑ v ∈ N0, p0 v + 10 * (1 / 80 : ℚ) ≤ 1 / 8) ∧
+    ((21 : ℚ) / 27 = 7 / 9 ∧ 21 < 27) ∧
+    (∀ (I A : Type) [Fintype I] [Fintype A] [Nonempty I] (p : X → ℚ) (x : A → I → X × X),
+      Code (Par S B) x → (∀ a, LinfTypical p 0 (fun i => (x a i).1)) →
+      (∀ v, ¬W11 v → p v = 0) → Fintype.card A ≤ 21 ^ Fintype.card I) := by
   sorry
 
 end CharpenayZeroError
-
-end

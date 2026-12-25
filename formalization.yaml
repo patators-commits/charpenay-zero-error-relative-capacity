@@ -2,22 +2,33 @@
 version: "v0.4"
 
 project:
-  name: "Zero-Error Block & Relative Typical Capacity: Tensor Orthonormal Kraft Packing, Biorthogonal Haemers Bounds, 27-Line Schlafli Graphs, and Strict Typical-Code Sub-Multiplicativity"
+  name: "Zero-Error Product Capacities on Genuinely Confusable Schlafli Channels, Coloring-Haemers Subchannel Collapse, and Quantified Exponential Typical-Code Rate Loss"
   description: >-
     Unconditional Lean 4.37.1 + Mathlib v4.37.1 formalization (zero sorry, zero native_decide)
-    of operational zero-error block codes (Code G x) and L_infty-typical zero-error codes
-    (TypicalCode G H p q delta x):
-    (1) orthonormal Lovasz representations (Rep) -> multiplicative tensor Kraft packing
-    inequality across all finite block lengths, closed under parallel product Par and confusable
-    join ConfusableJoin, plus biorthogonal Haemers fittings (Fit) -> universal exponential
-    block-capacity bound Upper G |Y|;
-    (2) explicit 27-line Schlafli cubic-surface graphs G0 = B (skew lines) and G1 = S (meeting
-    lines) on X = Fin 27 via the Lorentzian I_{1,6} intersection pairing D: proves Upper G0 7,
-    Upper G1 8, Kraft B (1/9), Kraft S (1/3), Exact S 3, and Exact (Par S (CompleteSep 8)) 24
-    (24 < 27 = |X|); and
-    (3) operational L_infty-typical zero-error code rate bound |A| <= exp(|I| sum (p(v)+delta)
-    (-log w(v))) and strict constant-composition finite-block sub-multiplicativity |A| < m^|I|
-    (|A| < 24^|I| on Par S (CompleteSep 8)) for every nontrivial 0-typical parallel code.
+    of exact zero-error parallel block capacities on products of genuinely confusable graphs and
+    quantified positive-tolerance and constant-composition exponential rate losses for typical
+    zero-error codes:
+    (1) Sharp capacities, non-complementary synergy, and coloring-Haemers subchannel collapse on
+    products of two genuinely confusable factors: proves that the 27-line Schlafli meeting-line
+    graph S, the 29-symbol non-uniform confusable join G = ConfusableJoin S (CompleteSep 2), and
+    the 11-line closed-neighborhood subchannel SW11 are all genuinely confusable with identical
+    exact capacity Exact S 3, Exact G 3, Exact SW11 3, while the skew-line graph B is genuinely
+    confusable with Hit B 6 and Upper B 7; proves that both Par S B and the non-complementary
+    29 x 27 product Par G B are genuinely confusable yet achieve Exact (Par S B) 27 and
+    Exact (Par G B) 27 across all finite block lengths (strictly exceeding 3 * 7 = 21), whereas
+    replacing S or G by the capacity-3 subchannel SW11 collapses parallel capacity to
+    Upper (Par SW11 B) 21 (strictly improving on the 3 * 9 = 27 Lovasz orthonormal product bound
+    via fiber 3-coloring combined with 7-dimensional Haemers biorthogonal fitting); and
+    (2) Quantified exponential rate loss and matching multi-letter achievability for constrained
+    marginals: proves that on G (unconstrained capacity 3), every marginal p, tolerance delta,
+    and delta-typical zero-error code with s = p(inr 0) + p(inr 1) - 2*delta > 0 obeys
+    |A| <= (9 / (3 + s))^|I| with 9 / (3 + s) < 3 across all nonempty blocks I, sharpening at
+    s >= 1 to |A| <= 2^|I| with asymptotically tight multi-letter 0-typical achievability
+    2^(2m) <= |A| (m + 1)^2 on Fin 2 x Fin m; and on Par S B (unconstrained capacity 27), tilted
+    Lovasz handle packing (repSTilt) combined with 9-coloring of B proves positive-tolerance rate
+    loss |A| <= (80/3)^|I| < 27^|I| whenever sum_{v in N0} p(v) + 10*delta <= 1/8 (instantiated on
+    disjoint-support p0, q0 at delta = 1/80), while W11-supported 0-typical first marginals obey
+    |A| <= 21^|I| (21/27 = 7/9 < 1).
   authors:
     - "Aleksei Voskresenskii"
   license: "Apache-2.0"
@@ -29,7 +40,7 @@ classification:
   msc2020: ['94A24', '05C50', '05C69']
 
 sources:
-  - title: "Action Sufficiency under Bounded Observation, State, and Verification Budgets (Chapter 3: Zero-Error Block & Typical Capacity and the 27-Line Schlafli Separation)"
+  - title: "Action Sufficiency under Bounded Observation, State, and Verification Budgets (Chapter 3: Zero-Error Product Capacities and Quantified Typical-Code Rate Loss)"
     authors:
       - "Aleksei Voskresenskii"
     id: "https://doi.org/10.5281/zenodo.25601139"
@@ -39,17 +50,19 @@ sources:
     license: "CC-BY-4.0"
     author_endorsement: "participated"
     note: >-
-      Formalizes tensor orthonormal Kraft packing, biorthogonal Haemers rank bounds, explicit
-      Lorentzian I_{1,6} constructions on the 27-line Schlafli graphs (Upper G0 7, Upper G1 8,
-      Exact S 3, Exact (Par S K_8) 24), and operational L_infty-typical zero-error code bounds.
-  - title: "On Some Problems of Graph Theory, Set Theory, and Theory of Measure"
+      Adapts and extends the operational zero-error capacity model with exact all-blocklength
+      capacities on non-complementary genuinely confusable products Par (ConfusableJoin S K_2) B,
+      the W11 coloring-Haemers 21^|I| subchannel collapse below the 27^|I| Lovasz product bound,
+      and quantified positive-tolerance and constant-composition exponential rate-loss bounds
+      (9/(3+s))^|I|, (80/3)^|I|, and 21^|I| with matching multi-letter endpoint achievability.
+  - title: "On Some Problems of Lovasz Concerning the Shannon Capacity of a Graph"
     authors:
       - "Willem Haemers"
     id: "https://doi.org/10.1109/TIT.1979.1056027"
     type: "paper"
-    location: "IEEE Transactions on Information Theory, 25(2):231-232, 1979 (On Some Problems of Lovasz Concerning the Shannon Capacity of a Graph)"
+    location: "IEEE Transactions on Information Theory, 25(2):231-232, 1979"
     relationship: "background"
-    note: "Introduces the Schlafli 27-line rank method separating matrix rank bounds from Lovasz theta."
+    note: "Classical 7-dimensional matrix-rank bound on the 27-line Schlafli skew-line graph."
     author_endorsement: "not-contacted"
   - title: "On the Shannon Capacity of a Graph"
     authors:
@@ -58,17 +71,35 @@ sources:
     type: "paper"
     location: "IEEE Transactions on Information Theory, 25(1):1-7, 1979"
     relationship: "background"
-    note: "Foundational orthonormal representation upper bound on Shannon zero-error capacity."
+    note: "Foundational orthonormal-representation upper bound on zero-error graph capacity."
+    author_endorsement: "not-contacted"
+  - title: "The Shannon Capacity of a Union"
+    authors:
+      - "Noga Alon"
+    id: "https://doi.org/10.1007/BF01200906"
+    type: "paper"
+    location: "Combinatorica, 18(3):301-310, 1998"
+    relationship: "background"
+    note: "Background on super-multiplicativity and super-additivity of zero-error capacities of graph products and unions."
+    author_endorsement: "not-contacted"
+  - title: "The Zero Error Capacity of a Noisy Channel"
+    authors:
+      - "Claude E. Shannon"
+    id: "https://doi.org/10.1109/TIT.1956.1056798"
+    type: "paper"
+    location: "IRE Transactions on Information Theory, 2(3):8-19, 1956"
+    relationship: "background"
+    note: "Foundational operational definition of zero-error block codes and parallel/sum channel capacities."
     author_endorsement: "not-contacted"
 
 related_formalizations: []
 
 status:
   scope: >-
-    Unconditionally proves all three flagship theorems in Challenge.lean directly on operational
-    finite-block zero-error codes Code G x and L_infty-typical codes TypicalCode (plus auxiliary
-    entropy/relative-capacity algebra in CharpenayZeroError.Core) with zero sorry, zero
-    native_decide, and only standard Lean axioms [propext, Classical.choice, Quot.sound].
+    Complete sorry-free formalization of both flagship theorems in Challenge.lean directly on
+    operational finite-block zero-error codes Code G x and L_infty-typical codes TypicalCode
+    using zero sorry, zero native_decide, and only standard Lean axioms [propext,
+    Classical.choice, Quot.sound].
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -85,19 +116,19 @@ automation:
         - "gemini-4-carbon"
       framework: "Cross-Architecture Adversarial Falsification & Quantifier Audit Protocol + Google Antigravity"
       tool_setup: >-
-        Adversarial multi-model mathematical proof synthesis, exact integer Lorentzian Gram-matrix
-        verification over Pic(S) = I_{1,6}, quantifier court auditing, and complete Lean 4.37.1 +
-        Mathlib v4.37.1 formalization verified via lake comparator (Lean kernel, con-ron, and
-        NanoDa) with zero sorry and zero native_decide.
+        Adversarial multi-model mathematical proof synthesis, exact rational Gram-matrix and
+        tilted-handle optimization over Pic(S) = I_{1,6}, quantifier court auditing, and complete
+        Lean 4.37.1 + Mathlib v4.37.1 formalization verified via lake comparator (Lean kernel,
+        con-ron, and NanoDa) with zero sorry and zero native_decide.
       cost:
         wall_time: "1 day"
         spend_usd: "subscription-based"
         hardware: "Linux 12-thread verification node + local Windows workstation"
       prompting_notes: >-
-        Replaced scalar convex-program inequalities with operational block-code definitions
-        Code G x and TypicalCode G H p q delta x, constructed explicit 7D/8D Haemers fits and
-        28D orthonormal Gram representations on the 27-line Schlafli cubic-surface graphs, and
-        proved strict finite-block marginal-type sub-multiplicativity.
+        Proved exact capacity 27 on the non-complementary genuinely confusable product Par G B,
+        the 21^|I| coloring-Haemers collapse on the capacity-3 subchannel SW11, and closed-form
+        positive-tolerance exponential rate losses (9/(3+s))^|I|, (80/3)^|I| via tilted Lovasz
+        handles on Par S B, and 21^|I| on W11-supported marginals.
   spend_usd: "subscription-based"
   notes: >-
     Research directed and audited by Aleksei Voskresenskii (ORCID 0009-0001-8385-9704),
@@ -112,29 +143,24 @@ review:
   reviewers: []
   notes: >-
     Human author self-assessment by Aleksei Voskresenskii: audited all zero-error block-code,
-    orthonormal representation, biorthogonal fitting, 27-line Schlafli graph, and L_infty-typical
+    genuinely confusable product, W11 subchannel, tilted Lovasz representation, and L_infty-typical
     code definitions and theorem signatures in Challenge.lean, verified zero sorry, zero
-    native_decide (using kernel reduction decide +kernel only inside proof terms), and checked
+    native_decide (using kernel reduction decide +kernel only inside proof lemmas), and checked
     Challenge-Solution compatibility via lake comparator.
 
 alignment:
   namespace: "CharpenayZeroError"
   statements:
-    - source: "Tensor orthonormal Kraft packing and biorthogonal Haemers block-capacity framework"
-      lean: "CharpenayZeroError.orthonormal_kraft_and_biorthogonal_haemers_bounds"
+    - source: "Sharp zero-error capacities, non-complementary multiplicative synergy (27 > 3 * 7), and W11 coloring-Haemers subchannel collapse (21 < 27) on products of genuinely confusable graphs"
+      lean: "CharpenayZeroError.genuinely_confusable_product_capacities_and_synergy"
       module: "Solution"
       status: "proved"
-      note: "Proves Rep -> Kraft, Par & ConfusableJoin closure, Kraft -> Upper, and Fit -> Upper |Y|."
-    - source: "Exact capacities and Haemers/Lovasz bounds on the 27-line Schlafli cubic-surface graphs"
-      lean: "CharpenayZeroError.schlafli_27_lines_haemers_and_exact_parallel_capacity"
+      note: "Proves GenuinelyConfusable on S, B, G, SW11, Par S B, and Par G B, Exact S 3, Exact G 3, Exact SW11 3, Hit B 6, Upper B 7, Exact (Par S B) 27, Exact (Par G B) 27, and Upper (Par SW11 B) 21."
+    - source: "Quantified positive-tolerance and constant-composition exponential rate loss with matching multi-letter achievability on G and tilted-Lovasz / Haemers drops on Par S B"
+      lean: "CharpenayZeroError.quantified_typical_exponential_rate_loss"
       module: "Solution"
       status: "proved"
-      note: "Proves Upper G0 7, Upper G1 8, Kraft B (1/9), Kraft S (1/3), Exact S 3, and Exact (Par S (CompleteSep 8)) 24."
-    - source: "Operational L_infty-typical zero-error code rate bounds and strict constant-composition sub-multiplicativity"
-      lean: "CharpenayZeroError.operational_typical_code_bounds_and_strict_marginal_obstruction"
-      module: "Solution"
-      status: "proved"
-      note: "Proves exponential Kraft typical-code upper bound and strict |A| < m^|I| sub-multiplicativity for nontrivial 0-typical parallel codes."
+      note: "Proves |A| <= (9/(3+s))^|I| < 3^|I| and endpoint |A| <= 2^|I| on G with matching multi-letter 0-typical codes 2^(2m) <= |A|(m+1)^2, plus |A| <= (80/3)^|I| and 21^|I| drops on Par S B."
 
 acknowledgements: >-
   Lean 4 (v4.37.1), Mathlib4, leanprover/comparator, and the Palomar Registry maintainers.
