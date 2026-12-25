@@ -5,804 +5,738 @@ public import CharpenayZeroError.Core
 
 @[expose] public section
 
+set_option maxHeartbeats 0
+set_option maxRecDepth 100000
+
+noncomputable section
+open scoped Classical BigOperators
+open Finset
+
 namespace CharpenayZeroError
 
-open scoped BigOperators
+variable {V W Y Z I A : Type}
+variable {G : Sep V} {H : Sep W} {p : V → ℝ} {q : W → ℝ}
 
-private lemma coord_eq_core : coord = Core.coord := rfl
-private lemma R_eq_core : R = Core.R := rfl
-private lemma bits_eq_core : bits = Core.bits := rfl
-
-private lemma bits_mono_pos {x y : ℝ} (hx : 0 < x) (hxy : x ≤ y) :
-    bits x ≤ bits y := by
-  rcases eq_or_lt_of_le hxy with rfl | hlt
-  · exact le_rfl
-  · rw [bits_eq_core]
-    exact (Core.bits_strict hx hlt).le
-
-private lemma e_norm_raw :
-    (∑ a : F, Core.e a * (Core.sgn a * Core.e a)) = -3 := by
-  decide
-
-private lemma one_shot_B_le_six (m : ℕ) (C : Fin m → (Fin 1 → X))
-    (hC : IsZeroErrorCode B C) : m ≤ 6 := by
-  let f : Fin m → X := fun i => C i 0
-  have hR : ∀ i j : Fin m, (R (f i) (f j) : ℚ) = if i = j then 1 else 0 := by
-    intro i j
-    by_cases hij : i = j
-    · subst hij
-      rw [R_eq_core, Core.R_diag]
-      simp
-    · obtain ⟨t, hne, hnb⟩ := hC i j hij
-      have ht : t = 0 := Subsingleton.elim t 0
-      subst ht
-      have hs : S (f i) (f j) := (Core.complement (f i) (f j) hne).mpr hnb
-      unfold S at hs
-      simp [hij, hs]
-  let u : Fin m → F → ℚ := fun i a => (coord (f i) a : ℚ)
-  let eQ : F → ℚ := fun a => (Core.e a : ℚ)
-  let sQ : F → ℚ := fun a => (Core.sgn a : ℚ)
-  let lorQ : (F → ℚ) → (F → ℚ) → ℚ := fun v w => ∑ a : F, v a * (sQ a * w a)
-  have lorQ_symm : ∀ v w, lorQ v w = lorQ w v := by
-    intro v w
-    apply Finset.sum_congr rfl
-    intro a _
-    ring
-  have lorQ_u_u : ∀ i j : Fin m, lorQ (u i) (u j) = if i = j then 1 else 0 := by
-    intro i j
-    rw [← hR i j, R_eq_core, Core.R_factor (f i) (f j), ← coord_eq_core]
-    simp [lorQ, u, sQ]
-  have lorQ_e_u : ∀ j : Fin m, lorQ eQ (u j) = -1 := by
-    intro j
-    have h := congrArg (Int.cast (R := ℚ)) (Core.dual_affine (f j))
-    rw [← coord_eq_core] at h
-    simpa [lorQ, eQ, sQ, u] using h
-  have lorQ_u_e : ∀ i : Fin m, lorQ (u i) eQ = -1 := by
-    intro i
-    rw [lorQ_symm, lorQ_e_u]
-  have lorQ_e_e : lorQ eQ eQ = -3 := by
-    have h := congrArg (Int.cast (R := ℚ)) e_norm_raw
-    simpa [lorQ, eQ, sQ] using h
-  let w0 : F → ℚ := fun a => eQ a + ∑ k : Fin m, u k a
-  have lorQ_w0_right : ∀ v : F → ℚ, lorQ w0 v = lorQ eQ v + ∑ k : Fin m, lorQ (u k) v := by
-    intro v
-    dsimp only [lorQ, w0]
-    simp_rw [add_mul, Finset.sum_add_distrib, Finset.sum_mul]
-    rw [Finset.sum_comm (s := (Finset.univ : Finset F)) (t := (Finset.univ : Finset (Fin m)))]
-  have lorQ_w0_u : ∀ j : Fin m, lorQ w0 (u j) = 0 := by
-    intro j
-    rw [lorQ_w0_right, lorQ_e_u]
-    simp [lorQ_u_u]
-  have lorQ_u_w0 : ∀ i : Fin m, lorQ (u i) w0 = 0 := by
-    intro i
-    rw [lorQ_symm, lorQ_w0_u]
-  have lorQ_w0_w0 : lorQ w0 w0 = -(3 + (m : ℚ)) := by
-    rw [lorQ_w0_right]
-    simp only [lorQ_u_w0, Finset.sum_const_zero, add_zero]
-    rw [lorQ_symm, lorQ_w0_right, lorQ_e_e]
-    simp only [lorQ_u_e, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    ring
-  let denom : ℚ := -(3 + (m : ℚ))
-  have hdenom : denom ≠ 0 := by
-    have hm : (0 : ℚ) ≤ (m : ℚ) := Nat.cast_nonneg m
-    dsimp only [denom]
-    linarith
-  let P : Matrix (Option (Fin m)) F ℚ :=
-    Matrix.of fun o a =>
-      match o with
-      | none => w0 a
-      | some i => u i a
-  let Q : Matrix F (Option (Fin m)) ℚ :=
-    Matrix.of fun a o =>
-      match o with
-      | none => (sQ a * w0 a) / denom
-      | some j => sQ a * u j a
-  have hPQ : P * Q = (1 : Matrix (Option (Fin m)) (Option (Fin m)) ℚ) := by
-    ext o₁ o₂
-    cases o₁ with
-    | none =>
-        cases o₂ with
-        | none =>
-            simp only [P, Q, Matrix.mul_apply, Matrix.of_apply, Matrix.one_apply, ↓reduceIte]
-            have hdiv : (∑ a : F, w0 a * (sQ a * w0 a / denom)) = lorQ w0 w0 / denom := by
-              rw [Finset.sum_div]
-              apply Finset.sum_congr rfl
-              intro a _
-              ring
-            rw [hdiv, lorQ_w0_w0]
-            exact div_self hdenom
-        | some j =>
-            simp only [P, Q, Matrix.mul_apply, Matrix.of_apply, Matrix.one_apply, reduceCtorEq,
-              ↓reduceIte]
-            exact lorQ_w0_u j
-    | some i =>
-        cases o₂ with
-        | none =>
-            simp only [P, Q, Matrix.mul_apply, Matrix.of_apply, Matrix.one_apply, reduceCtorEq,
-              ↓reduceIte]
-            have hdiv : (∑ a : F, u i a * (sQ a * w0 a / denom)) = lorQ (u i) w0 / denom := by
-              rw [Finset.sum_div]
-              apply Finset.sum_congr rfl
-              intro a _
-              ring
-            rw [hdiv, lorQ_u_w0, zero_div]
-        | some j =>
-            simp only [P, Q, Matrix.mul_apply, Matrix.of_apply, Matrix.one_apply, Option.some.injEq]
-            exact lorQ_u_u i j
-  have hrk : m + 1 ≤ 7 := by
-    calc
-      m + 1 = Fintype.card (Option (Fin m)) := by simp
-      _ = (1 : Matrix (Option (Fin m)) (Option (Fin m)) ℚ).rank := by simp
-      _ = (P * Q).rank := by rw [hPQ]
-      _ ≤ P.rank := Matrix.rank_mul_le_left P Q
-      _ ≤ Fintype.card F := Matrix.rank_le_card_width P
-      _ = 7 := by simp [F]
-  omega
-
-private noncomputable def P6mat (x y : X) : ℝ :=
-  (1 / 6 : ℝ) * (R x y : ℝ) + 1 / 18
-
-private lemma P6mat_symm (x y : X) : P6mat x y = P6mat y x := by
-  unfold P6mat
-  rw [R_eq_core, Core.R_symm]
-
-private lemma P6mat_idemp (x y : X) :
-    (∑ z : X, P6mat x z * P6mat z y) = P6mat x y := by
-  have hsq : (∑ z : X, (R x z : ℝ) * (R z y : ℝ)) = 6 * (R x y : ℝ) + 5 := by
-    rw [R_eq_core]
-    have h := congrArg (Int.cast (R := ℝ)) (Core.R_square x y)
-    simpa using h
-  have hrow1 : (∑ z : X, (R x z : ℝ)) = -9 := by
-    rw [R_eq_core]
-    have h := congrArg (Int.cast (R := ℝ)) (Core.R_rowsum x)
-    simpa using h
-  have hrow2 : (∑ z : X, (R z y : ℝ)) = -9 := by
-    rw [R_eq_core]
-    have h : (∑ z : X, (Core.R z y : ℝ)) = ∑ z : X, (Core.R y z : ℝ) := by
-      apply Finset.sum_congr rfl
-      intro z _
-      rw [Core.R_symm]
-    rw [h]
-    have h' := congrArg (Int.cast (R := ℝ)) (Core.R_rowsum y)
-    simpa using h'
-  have hexp :
-      (∑ z : X, P6mat x z * P6mat z y) =
-        (1 / 36 : ℝ) * (∑ z : X, (R x z : ℝ) * (R z y : ℝ)) +
-        (1 / 108 : ℝ) * (∑ z : X, (R x z : ℝ)) +
-        (1 / 108 : ℝ) * (∑ z : X, (R z y : ℝ)) +
-        (∑ _z : X, (1 / 324 : ℝ)) := by
-    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
-    intro z _
-    unfold P6mat
-    ring
-  rw [hexp, hsq, hrow1, hrow2]
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  unfold P6mat
-  ring
-
-private noncomputable def gramS : Core.GramRep (D := Option X) S (fun _ => 3) where
-  u := fun x o =>
-    match o with
-    | none => 1
-    | some z => 3 * P6mat x z
-  handle := none
-  handle_one := fun _ => rfl
-  norm := by
-    intro x
-    unfold Core.dot
-    rw [Fintype.sum_option]
-    have hsum : (∑ z : X, (3 * P6mat x z) * (3 * P6mat x z)) = 9 * P6mat x x := by
-      calc
-        (∑ z : X, (3 * P6mat x z) * (3 * P6mat x z)) =
-            9 * ∑ z : X, P6mat x z * P6mat z x := by
-              rw [Finset.mul_sum]
-              apply Finset.sum_congr rfl
-              intro z _
-              rw [P6mat_symm x z]
-              ring
-        _ = 9 * P6mat x x := by rw [P6mat_idemp x x]
-    rw [hsum]
-    unfold P6mat
-    rw [R_eq_core, Core.R_diag x]
-    norm_num
-  orth := by
-    intro x y hnc
-    have hne : x ≠ y := fun h => hnc (Or.inl h)
-    have hns : ¬ S x y := fun h => hnc (Or.inr h)
-    have hb : B x y := by
-      by_contra hnb
-      exact hns ((Core.complement x y hne).mpr hnb)
-    unfold B at hb
-    unfold Core.dot
-    rw [Fintype.sum_option]
-    have hsum : (∑ z : X, (3 * P6mat x z) * (3 * P6mat y z)) = 9 * P6mat x y := by
-      calc
-        (∑ z : X, (3 * P6mat x z) * (3 * P6mat y z)) =
-            9 * ∑ z : X, P6mat x z * P6mat z y := by
-              rw [Finset.mul_sum]
-              apply Finset.sum_congr rfl
-              intro z _
-              rw [P6mat_symm y z]
-              ring
-        _ = 9 * P6mat x y := by rw [P6mat_idemp x y]
-    rw [hsum]
-    unfold P6mat
-    rw [hb]
-    norm_num
-
-@[reducible] private def IterType (V : Type) : ℕ → Type
-  | 0 => PUnit
-  | n + 1 => V × IterType V n
-
-@[reducible] private def IterDom (D : Type) : ℕ → Type
-  | 0 => PUnit
-  | n + 1 => D × IterDom D n
-
-private instance instFintypeIterDom (D : Type) [Fintype D] : (n : ℕ) → Fintype (IterDom D n)
-  | 0 => inferInstanceAs (Fintype PUnit)
-  | n + 1 =>
-      letI : Fintype (IterDom D n) := instFintypeIterDom D n
-      inferInstanceAs (Fintype (D × IterDom D n))
-
-private def IterStrong {V : Type} (G : V → V → Prop) :
-    (n : ℕ) → IterType V n → IterType V n → Prop
-  | 0 => fun _ _ => False
-  | n + 1 => Core.Strong G (IterStrong G n)
-
-private noncomputable def iterGram {V D : Type} [Fintype D] {G : V → V → Prop} {c : ℝ}
-    (A : Core.GramRep (D := D) G (fun _ => c)) :
-    (n : ℕ) → Core.GramRep (D := IterDom D n) (IterStrong G n) (fun _ => c ^ n)
-  | 0 =>
-      { u := fun _ _ => 1
-        handle := PUnit.unit
-        handle_one := fun _ => rfl
-        norm := fun _ => by
-          change (∑ _i : PUnit, (1 : ℝ) * 1) = c ^ 0
-          simp
-        orth := fun x y h =>
-          False.elim (h (Or.inl (Subsingleton.elim x y))) }
-  | n + 1 =>
-      letI : Fintype (IterDom D n) := instFintypeIterDom D n
-      let B' := iterGram A n
-      let T := Core.tensorRep A B'
-      { u := T.u
-        handle := T.handle
-        handle_one := T.handle_one
-        norm := fun z => (T.norm z).trans (pow_succ' c n).symm
-        orth := T.orth }
-
-private noncomputable def gramToBessel {V D : Type} [Fintype D] [DecidableEq D]
-    {G : V → V → Prop} {c : ℝ} (hc : 0 < c)
-    (A : Core.GramRep (D := D) G (fun _ => c)) :
-    Core.BesselCertificate G (fun _ => c) where
-  M := fun x y => Core.dot (A.u x) (A.u y)
-  positive := fun _ => hc
-  diagonal := A.norm
-  orthogonal := fun x y hne hng => A.orth x y (fun h => h.elim hne hng)
-  residual := by
-    intro k f v
-    have hcell : ∀ i j : Fin k,
-        Core.dot (A.u (f i)) (A.u (f j)) - 1 =
-          ∑ d ∈ (Finset.univ : Finset D).erase A.handle, A.u (f i) d * A.u (f j) d := by
-      intro i j
-      unfold Core.dot
-      have hmem : A.handle ∈ (Finset.univ : Finset D) := Finset.mem_univ A.handle
-      rw [← Finset.add_sum_erase _ _ hmem, A.handle_one (f i), A.handle_one (f j)]
-      ring
-    have hsq :
-        (∑ i : Fin k, ∑ j : Fin k,
-          v i * (Core.dot (A.u (f i)) (A.u (f j)) - 1) * v j) =
-          ∑ d ∈ (Finset.univ : Finset D).erase A.handle,
-            (∑ i : Fin k, v i * A.u (f i) d) ^ 2 := by
-      calc
-        (∑ i : Fin k, ∑ j : Fin k,
-          v i * (Core.dot (A.u (f i)) (A.u (f j)) - 1) * v j) =
-            ∑ i : Fin k, ∑ j : Fin k,
-              ∑ d ∈ (Finset.univ : Finset D).erase A.handle,
-                (v i * A.u (f i) d) * (v j * A.u (f j) d) := by
-              apply Finset.sum_congr rfl
-              intro i _
-              apply Finset.sum_congr rfl
-              intro j _
-              rw [hcell i j, Finset.mul_sum, Finset.sum_mul]
-              apply Finset.sum_congr rfl
-              intro d _
-              ring
-        _ = ∑ i : Fin k, ∑ d ∈ (Finset.univ : Finset D).erase A.handle,
-              ∑ j : Fin k, (v i * A.u (f i) d) * (v j * A.u (f j) d) := by
-              apply Finset.sum_congr rfl
-              intro i _
-              rw [Finset.sum_comm]
-        _ = ∑ d ∈ (Finset.univ : Finset D).erase A.handle,
-              (∑ i : Fin k, v i * A.u (f i) d) ^ 2 := by
-              rw [Finset.sum_comm]
-              apply Finset.sum_congr rfl
-              intro d _
-              rw [pow_two, Finset.sum_mul]
-              apply Finset.sum_congr rfl
-              intro i _
-              rw [Finset.mul_sum]
-    rw [hsq]
-    exact Finset.sum_nonneg (fun _ _ => sq_nonneg _)
-
-private def toIter {V : Type} : {n : ℕ} → (Fin n → V) → IterType V n
-  | 0, _ => PUnit.unit
-  | _ + 1, w => (w 0, toIter (fun i => w i.succ))
-
-private lemma toIter_apart {V : Type} (G : V → V → Prop) :
-    ∀ {n : ℕ} (u v : Fin n → V),
-      WordApart G u v →
-      toIter u ≠ toIter v ∧ ¬ IterStrong G n (toIter u) (toIter v)
-  | 0, _, _, ⟨t, _⟩ => Fin.elim0 t
-  | n + 1, u, v, ⟨t, ht⟩ => by
-      cases t using Fin.cases with
-      | zero =>
-          refine ⟨?_, ?_⟩
-          · intro heq
-            exact ht.1 (congrArg Prod.fst heq)
-          · intro hstr
-            rcases hstr.2.1 with heq | hg
-            · exact ht.1 heq
-            · exact ht.2 hg
-      | succ i =>
-          have ih := toIter_apart G (fun k => u k.succ) (fun k => v k.succ) ⟨i, ht⟩
-          refine ⟨?_, ?_⟩
-          · intro heq
-            exact ih.1 (congrArg Prod.snd heq)
-          · intro hstr
-            rcases hstr.2.2 with heq | hg
-            · exact ih.1 heq
-            · exact ih.2 hg
-
-private lemma block_S_le_pow (n m : ℕ) (C : Fin m → (Fin n → X))
-    (hC : IsZeroErrorCode S C) : m ≤ 3 ^ n := by
-  classical
-  let f : Fin m → IterType X n := fun i => toIter (C i)
-  have hf : Core.Independent (IterStrong S n) f := by
-    refine ⟨?_, ?_⟩
-    · intro i j hij
-      by_contra hne
-      exact (toIter_apart S (C i) (C j) (hC i j hne)).1 hij
-    · intro i j hij
-      exact (toIter_apart S (C i) (C j) (hC i j hij)).2
-  have hb := gramToBessel (by positivity : (0 : ℝ) < (3 : ℝ) ^ n) (iterGram gramS n)
-  have hle : (m : ℝ) ≤ (3 : ℝ) ^ n :=
-    Core.constant_bessel (by positivity : (0 : ℝ) < (3 : ℝ) ^ n) hb f hf
-  exact_mod_cast hle
-
-private lemma prod_sum_fin : ∀ (n : ℕ) (f : Fin n → F → ℚ),
-    (∏ t : Fin n, ∑ a : F, f t a) = ∑ g : Fin n → F, ∏ t : Fin n, f t (g t)
-  | 0, _ => by simp
-  | n + 1, f => by
-      rw [Fin.prod_univ_succ, prod_sum_fin n (fun t a => f t.succ a), Finset.sum_mul]
-      symm
-      rw [← Equiv.sum_comp (Fin.consEquiv (fun _ : Fin (n + 1) => F))]
-      rw [Fintype.sum_prod_type]
-      apply Finset.sum_congr rfl
-      intro a _
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro g _
-      rw [Fin.prod_univ_succ]
-      simp [Fin.consEquiv]
-
-private lemma block_B_le_pow (n m : ℕ) (C : Fin m → (Fin n → X))
-    (hC : IsZeroErrorCode B C) : m ≤ 7 ^ n := by
-  let P : Matrix (Fin m) (Fin n → F) ℚ :=
-    Matrix.of fun i g => ∏ t : Fin n, (coord (C i t) (g t) : ℚ)
-  let Q : Matrix (Fin n → F) (Fin m) ℚ :=
-    Matrix.of fun g j => ∏ t : Fin n, ((Core.sgn (g t) * coord (C j t) (g t) : ℤ) : ℚ)
-  have hPQ : P * Q = (1 : Matrix (Fin m) (Fin m) ℚ) := by
-    ext i j
-    simp only [P, Q, Matrix.mul_apply, Matrix.of_apply, Matrix.one_apply]
-    have hfactor :
-        (∑ g : Fin n → F,
-          (∏ t : Fin n, (coord (C i t) (g t) : ℚ)) *
-          (∏ t : Fin n, ((Core.sgn (g t) : ℚ) * (coord (C j t) (g t) : ℚ)))) =
-        ∏ t : Fin n, (R (C i t) (C j t) : ℚ) := by
-      calc
-        (∑ g : Fin n → F,
-          (∏ t : Fin n, (coord (C i t) (g t) : ℚ)) *
-          (∏ t : Fin n, ((Core.sgn (g t) : ℚ) * (coord (C j t) (g t) : ℚ)))) =
-            ∑ g : Fin n → F,
-              ∏ t : Fin n,
-                ((coord (C i t) (g t) : ℚ) *
-                  ((Core.sgn (g t) : ℚ) * (coord (C j t) (g t) : ℚ))) := by
-              apply Finset.sum_congr rfl
-              intro g _
-              exact Finset.prod_mul_distrib.symm
-        _ = ∏ t : Fin n,
-              ∑ a : F,
-                (coord (C i t) a : ℚ) * ((Core.sgn a : ℚ) * (coord (C j t) a : ℚ)) := by
-              rw [prod_sum_fin]
-        _ = ∏ t : Fin n, (R (C i t) (C j t) : ℚ) := by
-              apply Finset.prod_congr rfl
-              intro t _
-              rw [R_eq_core, Core.R_factor (C i t) (C j t), ← coord_eq_core]
-              simp
-    simp only [Int.cast_mul]
-    rw [hfactor]
-    by_cases hij : i = j
-    · subst hij
-      rw [R_eq_core]
-      simp [Core.R_diag]
-    · simp only [hij, ↓reduceIte]
-      obtain ⟨t₀, hne, hnb⟩ := hC i j hij
-      have hs : S (C i t₀) (C j t₀) := (Core.complement (C i t₀) (C j t₀) hne).mpr hnb
-      unfold S at hs
-      refine Finset.prod_eq_zero (Finset.mem_univ t₀) ?_
-      simp [hs]
+theorem Kraft.lower_product [Fintype I] [Fintype A]
+    (h : Kraft G p) {x : A → I → V} (hx : Code G x)
+    {c : ℝ} (hc : ∀ a, c ≤ ∏ i, p (x a i)) :
+    (Fintype.card A : ℝ) * c ≤ 1 := by
   calc
-    m = Fintype.card (Fin m) := by simp
-    _ = (1 : Matrix (Fin m) (Fin m) ℚ).rank := by simp
-    _ = (P * Q).rank := by rw [hPQ]
-    _ ≤ P.rank := Matrix.rank_mul_le_left P Q
-    _ ≤ Fintype.card (Fin n → F) := Matrix.rank_le_card_width P
-    _ = 7 ^ n := by simp [F]
+    _ = ∑ _a : A, c := by simp
+    _ ≤ ∑ a, ∏ i, p (x a i) :=
+      Finset.sum_le_sum fun a _ => hc a
+    _ ≤ 1 := h I A x hx
 
-private lemma block_S_achieve (n : ℕ) :
-    ∃ C : Fin (3 ^ n) → (Fin n → X), IsZeroErrorCode S C := by
-  let e3 : Fin (3 ^ n) ≃ (Fin n → Fin 3) :=
-    (Fintype.equivFinOfCardEq (by simp)).symm
-  refine ⟨fun i t => Core.triple (e3 i t), fun i j hij => ?_⟩
-  obtain ⟨t, ht⟩ := Function.ne_iff.mp (e3.injective.ne hij)
-  exact ⟨t, Core.triple_independent.1.ne ht, Core.triple_independent.2 _ _ ht⟩
+lemma one_le_prod_real {ι : Type} (s : Finset ι) (f : ι → ℝ)
+    (h : ∀ i ∈ s, 1 ≤ f i) : 1 ≤ ∏ i ∈ s, f i := by
+  revert h
+  refine Finset.induction_on s (fun _ => by simp) ?_
+  intro a s ha ih h
+  rw [Finset.prod_insert ha]
+  have h1 : 1 ≤ f a := h a (Finset.mem_insert_self a s)
+  have h2 : 1 ≤ ∏ i ∈ s, f i :=
+    ih fun i hi => h i (Finset.mem_insert_of_mem hi)
+  nlinarith
 
-private lemma block_Strong_achieve (n : ℕ) :
-    ∃ C : Fin (27 ^ n) → (Fin n → X × X), IsZeroErrorCode (Strong S B) C := by
-  let e27 : Fin (27 ^ n) ≃ (Fin n → X) :=
-    (Fintype.equivFinOfCardEq (by simp [X])).symm
-  refine ⟨fun i t => Core.diagonal (e27 i t), fun i j hij => ?_⟩
-  obtain ⟨t, ht⟩ := Function.ne_iff.mp (e27.injective.ne hij)
-  exact ⟨t, Core.diagonal_independent.1.ne ht, Core.diagonal_independent.2 _ _ ht⟩
-
-private lemma rate_pow_le {m base n : ℕ} (hn : 0 < n) (hm : 0 < m)
-    (hle : m ≤ base ^ n) :
-    bits (m : ℝ) / n ≤ bits (base : ℝ) := by
-  have hnR : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn
-  have hmR : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
-  have hleR : (m : ℝ) ≤ (base : ℝ) ^ n := by exact_mod_cast hle
-  have hbits : bits (m : ℝ) ≤ (n : ℝ) * bits (base : ℝ) := by
+theorem Kraft.upper {m : ℕ} (h : Kraft G p)
+    (hw : ∀ v, 1 ≤ (m : ℝ) * p v) : Upper G m := by
+  intro I A _ _ x hx
+  have he : (Fintype.card A : ℝ) ≤ (m : ℝ) ^ Fintype.card I := by
     calc
-      bits (m : ℝ) ≤ bits ((base : ℝ) ^ n) := bits_mono_pos hmR hleR
-      _ = (n : ℝ) * bits (base : ℝ) := by
-        rw [bits_eq_core, Core.bits_pow]
-  rw [div_le_iff₀ hnR]
+      _ = ∑ _a : A, (1 : ℝ) := by simp
+      _ ≤ ∑ a, ∏ i, (m : ℝ) * p (x a i) :=
+        Finset.sum_le_sum fun a _ =>
+          one_le_prod_real Finset.univ _ fun i _ => hw (x a i)
+      _ = (m : ℝ) ^ Fintype.card I * ∑ a, ∏ i, p (x a i) := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun a _ => ?_
+        rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
+      _ ≤ (m : ℝ) ^ Fintype.card I :=
+        (mul_le_mul_of_nonneg_left (h I A x hx)
+          (by positivity)).trans_eq (mul_one _)
+  exact_mod_cast he
+
+/-! Tensor packing. -/
+
+def ten (u : Y → ℝ) (v : Z → ℝ) : Y × Z → ℝ :=
+  fun j => u j.1 * v j.2
+def pw [Fintype I] (u : I → Y → ℝ) : (I → Y) → ℝ :=
+  fun j => ∏ i, u i (j i)
+
+lemma dotC [Fintype Y] (u v : Y → ℝ) : dot u v = dot v u :=
+  Finset.sum_congr rfl fun _ _ => mul_comm _ _
+
+lemma dotTen [Fintype Y] [Fintype Z] (u v : Y → ℝ) (s t : Z → ℝ) :
+    dot (ten u s) (ten v t) = dot u v * dot s t := by
+  simp only [dot, ten, Fintype.sum_prod_type]
+  rw [Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j _ => by ring
+
+lemma dotPw [Fintype I] [Fintype Y] (u v : I → Y → ℝ) :
+    dot (pw u) (pw v) = ∏ i, dot (u i) (v i) := by
+  simp only [dot, pw]
+  first
+    | rw [Fintype.prod_sum]
+    | rw [Finset.prod_univ_sum, Fintype.piFinset_univ]
+  exact Finset.sum_congr rfl fun j _ => Finset.prod_mul_distrib.symm
+
+lemma dotGap [Fintype Y] (s h : Y → ℝ) :
+    0 ≤ dot s s - 2 * dot s h + dot h h := by
+  have e : ∑ i, (s i - h i) ^ 2 = dot s s - 2 * dot s h + dot h h := by
+    unfold dot
+    rw [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  rw [← e]
+  exact Finset.sum_nonneg fun i _ => sq_nonneg _
+
+lemma packing [Fintype Y] [Fintype A] (h : Y → ℝ)
+    (v : A → Y → ℝ) (w : A → ℝ)
+    (hh : dot h h = 1) (vh : ∀ a, dot (v a) h = w a)
+    (vv : ∀ a b, dot (v a) (v b) = if a = b then w a else 0) :
+    ∑ a, w a ≤ 1 := by
+  have hl : ∀ u : Y → ℝ,
+      dot (fun i => ∑ a, v a i) u = ∑ a, dot (v a) u := by
+    intro u
+    simp only [dot, Finset.sum_mul]
+    exact Finset.sum_comm
+  have hs : dot (fun i => ∑ a, v a i) (fun i => ∑ a, v a i)
+      = ∑ a, w a := by
+    rw [hl]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [dotC, hl, Finset.sum_eq_single a]
+    · simp [vv]
+    · intro b _ hb
+      simp [vv, hb]
+    · intro ha
+      exact absurd (Finset.mem_univ a) ha
+  have g := dotGap (fun i => ∑ a, v a i) h
+  rw [hs, hl, hh] at g
+  simp only [vh] at g
   linarith
 
-private lemma rate_pow_eq (base n : ℕ) (hn : 0 < n) :
-    bits ((base ^ n : ℕ) : ℝ) / n = bits (base : ℝ) := by
-  have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-  rw [Nat.cast_pow, bits_eq_core, Core.bits_pow]
-  exact mul_div_cancel_left₀ (Core.bits (base : ℝ)) hnR
+theorem Rep.kraft [Fintype Y] (r : Rep G p Y) : Kraft G p := by
+  intro I A _ _ x hx
+  refine packing (pw fun _ : I => r.h) (fun a => pw fun i => r.v (x a i))
+    (fun a => ∏ i, p (x a i)) ?_ ?_ ?_
+  · simp [dotPw, r.hh]
+  · intro a
+    simp [dotPw, r.vh]
+  · intro a b
+    simp only [dotPw]
+    by_cases e : a = b
+    · subst e
+      simp [r.vv]
+    · rw [if_neg e]
+      obtain ⟨i, hi⟩ := hx a b e
+      exact Finset.prod_eq_zero (Finset.mem_univ i) (r.orth _ _ hi)
 
-theorem schlaefli_haemers_all_blocklength_capacity_separation :
-    (∀ x y : X, x ≠ y → (S x y ↔ ¬ B x y)) ∧
-    (∀ K : Type, [Field K] → (Rmat K).rank = 7) ∧
-    ((∃ C : Fin 6 → (Fin 1 → X), IsZeroErrorCode B C) ∧
-      ∀ (m : ℕ) (C : Fin m → (Fin 1 → X)), IsZeroErrorCode B C → m ≤ 6) ∧
-    (∀ n : ℕ,
-      (∃ C : Fin (3 ^ n) → (Fin n → X), IsZeroErrorCode S C) ∧
-      (∀ (m : ℕ) (C : Fin m → (Fin n → X)), IsZeroErrorCode S C → m ≤ 3 ^ n) ∧
-      (∀ (m : ℕ) (C : Fin m → (Fin n → X)), IsZeroErrorCode B C → m ≤ 7 ^ n) ∧
-      (∃ C : Fin (27 ^ n) → (Fin n → X × X), IsZeroErrorCode (Strong S B) C)) ∧
-    (∀ (n mS mB : ℕ) (CS : Fin mS → (Fin n → X)) (CB : Fin mB → (Fin n → X)),
-      0 < n → 0 < mS → 0 < mB →
-      IsZeroErrorCode S CS → IsZeroErrorCode B CB →
-      0 < synergyL ∧
-      bits (mS : ℝ) / n + bits (mB : ℝ) / n + synergyL ≤ bits ((27 ^ n : ℕ) : ℝ) / n) := by
-  refine ⟨fun x y h => Core.complement x y h,
-    fun K _ => Core.rank_seven K,
-    ⟨⟨fun i _ => Core.six i,
-      fun i j hij => ⟨0, Core.six_independent.1.ne hij, Core.six_independent.2 i j hij⟩⟩,
-      one_shot_B_le_six⟩,
-    fun n => ⟨block_S_achieve n, block_S_le_pow n, block_B_le_pow n, block_Strong_achieve n⟩,
-    ?_⟩
-  intro n mS mB CS CB hn hmS hmB hCS hCB
-  have hS : bits (mS : ℝ) / n ≤ bits 3 := by
-    simpa using rate_pow_le hn hmS (block_S_le_pow n mS CS hCS)
-  have hB : bits (mB : ℝ) / n ≤ bits 7 := by
-    simpa using rate_pow_le hn hmB (block_B_le_pow n mB CB hCB)
-  have h27 : bits ((27 ^ n : ℕ) : ℝ) / n = bits 27 := by
-    simpa using rate_pow_eq 27 n hn
-  have hsyn : bits 27 - bits 3 - bits 7 = synergyL := Core.sinergy_identity
-  exact ⟨Core.L_pos, by linarith⟩
+theorem Rep.weight_le_one [Fintype Y] (r : Rep G p Y) (v : V) :
+    p v ≤ 1 := by
+  have h := dotGap (r.v v) r.h
+  rw [r.vv, r.vh, r.hh] at h
+  linarith
 
-private lemma apart_product_of_fst {V W : Type} (G : V → V → Prop)
-    (u v : V × W) (h : Apart G u.1 v.1) :
-    Apart (ProductJoinChannel G) u v := by
-  refine ⟨fun heq => h.1 (congrArg Prod.fst heq), ?_⟩
-  intro hstr
-  rcases hstr.2.1 with heq | hg
-  · exact h.1 heq
-  · exact h.2 hg
+def Rep.par [Fintype Y] [Fintype Z] (r : Rep G p Y) (s : Rep H q Z) :
+    Rep (Par G H) (tensorW p q) (Y × Z) where
+  h := ten r.h s.h
+  v := fun x => ten (r.v x.1) (s.v x.2)
+  hh := by simp [dotTen, r.hh, s.hh]
+  vh := fun x => by simp [dotTen, r.vh, s.vh, tensorW]
+  vv := fun x => by simp [dotTen, r.vv, s.vv, tensorW]
+  orth := by
+    intro x y hxy
+    rcases (hxy : G x.1 y.1 ∨ H x.2 y.2) with e | e
+    · simp [dotTen, r.orth _ _ e]
+    · simp [dotTen, s.orth _ _ e]
 
-private lemma apart_product_of_snd {V W : Type} (G : V → V → Prop)
-    (u v : V × W) (h : u.2 ≠ v.2) :
-    Apart (ProductJoinChannel G) u v := by
-  refine ⟨fun heq => h (congrArg Prod.snd heq), ?_⟩
-  intro hstr
-  rcases hstr.2.2 with heq | hf
-  · exact h heq
-  · exact hf
+def Rep.link [Fintype Y] [Fintype Z] (r : Rep G p Y) (s : Rep H q Z) :
+    Rep (ConfusableJoin G H) (mix p q) (Y × Z) where
+  h := ten r.h s.h
+  v := Sum.elim (fun x => ten (r.v x) s.h) (fun y => ten r.h (s.v y))
+  hh := by simp [dotTen, r.hh, s.hh]
+  vh := by rintro (x | y) <;> simp [mix, dotTen, r.hh, s.hh, r.vh, s.vh]
+  vv := by rintro (x | y) <;> simp [mix, dotTen, r.hh, s.hh, r.vv, s.vv]
+  orth := by
+    rintro (x | x) (y | y) hxy
+    · simp [dotTen, r.orth x y hxy]
+    · exact (show False from hxy).elim
+    · exact (show False from hxy).elim
+    · simp [dotTen, s.orth x y hxy]
 
-theorem double_blowup_product_channel_zero_error_code
-    {V W : Type} (G : V → V → Prop) (n M₀ M₁ M₂ : ℕ)
-    (word : Fin M₀ → Fin n → V ⊕ W)
-    (fa : Fin M₀ → Fin M₁ → Fin n → V)
-    (fb : Fin M₀ → Fin M₂ → Fin n → W)
-    (sep : ∀ i j, i ≠ j → ∃ t : Fin n, JoinApart G (word i t) (word j t))
-    (recoverA : ∀ i a a', a ≠ a' → ∃ t y, word i t = Sum.inr y ∧ Apart G (fa i a t) (fa i a' t))
-    (recoverB : ∀ i b b', b ≠ b' → ∃ t x, word i t = Sum.inl x ∧ fb i b t ≠ fb i b' t) :
-    (∀ p q : Fin M₀ × Fin M₁ × Fin M₂, p ≠ q →
-      WordApart (ProductJoinChannel G)
-        (fun t => fill (word p.1 t) (fa p.1 p.2.1 t) (fb p.1 p.2.2 t))
-        (fun t => fill (word q.1 t) (fa q.1 q.2.1 t) (fb q.1 q.2.2 t))) ∧
-    ∃ C : Fin (M₀ * M₁ * M₂) → (Fin n → V × W),
-      IsZeroErrorCode (ProductJoinChannel G) C ∧
-      (0 < n → 0 < M₀ → 0 < M₁ → 0 < M₂ →
-        bits ((M₀ * M₁ * M₂ : ℕ) : ℝ) / n =
-          (bits (M₀ : ℝ) + bits (M₁ : ℝ) + bits (M₂ : ℝ)) / n) := by
-  have hword : ∀ p q : Fin M₀ × Fin M₁ × Fin M₂, p ≠ q →
-      WordApart (ProductJoinChannel G)
-        (fun t => fill (word p.1 t) (fa p.1 p.2.1 t) (fb p.1 p.2.2 t))
-        (fun t => fill (word q.1 t) (fa q.1 q.2.1 t) (fb q.1 q.2.2 t)) := by
-    rintro ⟨i, a, b⟩ ⟨j, a', b'⟩ hpq
-    by_cases hij : i ≠ j
-    · obtain ⟨t, ht⟩ := sep i j hij
-      refine ⟨t, ?_⟩
-      dsimp only
-      cases hwi : word i t with
-      | inl x =>
-          cases hwj : word j t with
-          | inl x' =>
-              rw [hwi, hwj] at ht
-              exact apart_product_of_fst G _ _ ht
-          | inr y' =>
-              rw [hwi, hwj] at ht
-              exact False.elim ht
-      | inr y =>
-          cases hwj : word j t with
-          | inl x' =>
-              rw [hwi, hwj] at ht
-              exact False.elim ht
-          | inr y' =>
-              rw [hwi, hwj] at ht
-              exact apart_product_of_snd G _ _ ht
-    · push Not at hij
-      subst hij
-      by_cases ha : a ≠ a'
-      · obtain ⟨t, y, hy, hap⟩ := recoverA i a a' ha
-        refine ⟨t, apart_product_of_fst G _ _ ?_⟩
-        simpa [hy, fill] using hap
-      · push Not at ha
-        subst ha
-        have hb : b ≠ b' := fun h => hpq (by simp [h])
-        obtain ⟨t, x, hx, hne⟩ := recoverB i b b' hb
-        refine ⟨t, apart_product_of_snd G _ _ ?_⟩
-        simpa [hx, fill] using hne
-  refine ⟨hword, ?_⟩
-  let eProd : Fin (M₀ * M₁ * M₂) ≃ Fin M₀ × Fin M₁ × Fin M₂ :=
-    (Fintype.equivFinOfCardEq (by simp [Fintype.card_prod, Nat.mul_assoc])).symm
-  refine ⟨fun k t => fill (word (eProd k).1 t) (fa (eProd k).1 (eProd k).2.1 t)
-      (fb (eProd k).1 (eProd k).2.2 t),
-    fun k₁ k₂ hk => hword (eProd k₁) (eProd k₂) (eProd.injective.ne hk),
-    ?_⟩
-  intro _ hM₀ hM₁ hM₂
-  have h0 : (0 : ℝ) < (M₀ : ℝ) := by exact_mod_cast hM₀
-  have h1 : (0 : ℝ) < (M₁ : ℝ) := by exact_mod_cast hM₁
-  have h2 : (0 : ℝ) < (M₂ : ℝ) := by exact_mod_cast hM₂
-  rw [Nat.cast_mul, Nat.cast_mul, bits_eq_core,
-    Core.bits_mul (mul_pos h0 h1) h2, Core.bits_mul h0 h1]
+lemma isq (m : ℕ) :
+    (Real.sqrt m)⁻¹ * (Real.sqrt m)⁻¹ = (m : ℝ)⁻¹ := by
+  rw [← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg m)]
 
-private lemma noiseless_code_le_pow {α : Type} [Fintype α] {m n : ℕ}
-    (C : Fin m → (Fin n → α)) (hC : IsZeroErrorCode (fun _ _ => False) C) :
-    m ≤ (Fintype.card α) ^ n := by
-  have hinj : Function.Injective C := by
-    intro i j hij
-    by_contra hne
-    obtain ⟨t, ht, _⟩ := hC i j hne
-    exact ht (congrFun hij t)
-  calc
-    m = Fintype.card (Fin m) := by simp
-    _ ≤ Fintype.card (Fin n → α) := Fintype.card_le_of_injective C hinj
-    _ = (Fintype.card α) ^ n := by simp
+def emptyRep (m : ℕ) (hm : 0 < m) :
+    Rep (CompleteSep m) (flat m) (Fin m) where
+  h := fun _ => (Real.sqrt m)⁻¹
+  v := fun x i => if i = x then (Real.sqrt m)⁻¹ else 0
+  hh := by
+    have hm' : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
+    simp only [dot, isq]
+    first
+      | (rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+         exact mul_inv_cancel₀ hm')
+      | simp [hm', hm.ne']
+  vh := by
+    intro x
+    simp only [dot]
+    rw [Finset.sum_eq_single x, if_pos rfl]
+    · exact isq m
+    · intro b _ hb
+      simp [hb]
+    · intro hx
+      exact absurd (Finset.mem_univ x) hx
+  vv := by
+    intro x
+    simp only [dot]
+    rw [Finset.sum_eq_single x, if_pos rfl]
+    · exact isq m
+    · intro b _ hb
+      simp [hb]
+    · intro hx
+      exact absurd (Finset.mem_univ x) hx
+  orth := by
+    intro x y hxy
+    change x ≠ y at hxy
+    simp only [dot]
+    refine Finset.sum_eq_zero fun i _ => ?_
+    by_cases e : i = x
+    · subst e
+      simp [hxy]
+    · simp [e]
 
-private lemma noiseless_fin_achieve (k n : ℕ) :
-    ∃ C : Fin (k ^ n) → (Fin n → Fin k), IsZeroErrorCode (fun _ _ => False) C := by
-  let ek : Fin (k ^ n) ≃ (Fin n → Fin k) :=
-    (Fintype.equivFinOfCardEq (by simp)).symm
-  refine ⟨fun i t => ek i t, fun i j hij => ?_⟩
-  obtain ⟨t, ht⟩ := Function.ne_iff.mp (ek.injective.ne hij)
-  exact ⟨t, ht, id⟩
+/-! The cubic surface and its integral Gram certificates. -/
 
-theorem charpenay_relative_capacity_and_74_vertex_gap :
-    (∀ {A T : Type} (inp twinInp : Set A) (orig twin mass : T → ℝ),
-      inp = twinInp →
-      (∀ x, 0 ≤ mass x ∧ mass x ≤ 1) →
-      Envelope orig mass (bits 27) (bits 24) →
-      Envelope twin mass (bits 21) (bits 24) →
-      (∃ x, bits 27 ≤ orig x) →
-      (∃ x, bits 24 ≤ twin x) →
-      Disjoint (Peaks orig) (Peaks twin) ∧
-      ¬ ∃ Ψ : Set A → Set T, Ψ inp = Peaks orig ∧ Ψ twinInp = Peaks twin) ∧
-    (∀ {T : Type} (score mass : T → ℝ) (line : ℝ → T) (full factorOpt : T → Prop),
-      Envelope score mass (bits 27) (bits 27) →
-      bits 27 ≤ score (line 0) →
-      bits 27 ≤ score (line 1) →
-      (∀ t, 0 ≤ t → t ≤ 1 → t * score (line 1) + (1 - t) * score (line 0) ≤ score (line t)) →
-      (∀ t, mass (line t) = t) →
-      (∀ t, 0 < t → t < 1 → full (line t)) →
-      (∀ x, factorOpt x → mass x = 0) →
-      Function.Injective line ∧
-      ∀ t, 0 < t → t < 1 →
-        Peak score (line t) ∧ score (line t) = bits 27 ∧ full (line t) ∧ ¬ factorOpt (line t)) ∧
-    (∀ (γ : ℝ) (n mS mT₁ mB mT₂ : ℕ)
-      (CS : Fin mS → (Fin n → X)) (CT₁ : Fin mT₁ → (Fin n → Fin 10))
-      (CB : Fin mB → (Fin n → X)) (CT₂ : Fin mT₂ → (Fin n → Fin 10)),
-      0 < γ → γ < 1 → 0 < n →
-      0 < mS → 0 < mT₁ → 0 < mB → 0 < mT₂ →
-      IsZeroErrorCode S CS →
-      IsZeroErrorCode (fun _ _ => False) CT₁ →
-      IsZeroErrorCode B CB →
-      IsZeroErrorCode (fun _ _ => False) CT₂ →
-      ∃ (CJ : Fin (27 ^ n) → (Fin n → X × X))
-        (CTJ : Fin (100 ^ n) → (Fin n → Fin 100)),
-        IsZeroErrorCode (Strong S B) CJ ∧
-        IsZeroErrorCode (fun _ _ => False) CTJ ∧
-        let R₁ := γ * (bits (mS : ℝ) / n) + (1 - γ) * (bits (mT₁ : ℝ) / n)
-        let R₂ := γ * (bits (mB : ℝ) / n) + (1 - γ) * (bits (mT₂ : ℝ) / n)
-        let R_joint := γ * (bits ((27 ^ n : ℕ) : ℝ) / n) +
-          (1 - γ) * (bits ((100 ^ n : ℕ) : ℝ) / n)
-        0 < γ ^ 2 * synergyL ∧
-        γ ^ 2 * synergyL < γ * synergyL ∧
-        γ * synergyL ≤ R_joint - R₁ - R₂ ∧
-        bits 3 + 2 * bits (3 / 2) < 8 * synergyL) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro A T inp twinInp orig twin mass hsame hmass horig htwin hlo1 hlo2
-    let W : Core.Witness62 A T :=
-      { input := inp
-        twinInput := twinInp
-        original := orig
-        twin := twin
-        mass := mass
-        sameInput := hsame
-        massRange := hmass
-        originalUpper := horig
-        twinUpper := htwin
-        originalLower := hlo1
-        twinLower := hlo2 }
-    exact Core.OQ1_62 W
-  · intro T score mass line full factorOpt hup h0 h1 hconc hmline hfull hfac
-    let W : Core.Witness63 T :=
-      { score := score
-        mass := mass
-        line := line
-        full := full
-        factorOptimal := factorOpt
-        upper := hup
-        zero := h0
-        one := h1
-        concavity := hconc
-        massLine := hmline
-        fullLine := hfull
-        factorZero := hfac }
-    exact ⟨Core.continuum_injective W, fun t ht ht' => Core.OQ1_63 W t ht ht'⟩
-  · intro γ n mS mT₁ mB mT₂ CS CT₁ CB CT₂ hγ hγ' hn hmS hmT₁ hmB hmT₂ hCS hCT₁ hCB hCT₂
-    obtain ⟨CJ, hCJ⟩ := block_Strong_achieve n
-    obtain ⟨CTJ, hCTJ⟩ := noiseless_fin_achieve 100 n
-    refine ⟨CJ, CTJ, hCJ, hCTJ, ?_⟩
-    dsimp only
-    have hS : bits (mS : ℝ) / n ≤ bits 3 := by
-      simpa using rate_pow_le hn hmS (block_S_le_pow n mS CS hCS)
-    have hB : bits (mB : ℝ) / n ≤ bits 7 := by
-      simpa using rate_pow_le hn hmB (block_B_le_pow n mB CB hCB)
-    have hT1_card : mT₁ ≤ 10 ^ n := by
-      simpa using noiseless_code_le_pow CT₁ hCT₁
-    have hT2_card : mT₂ ≤ 10 ^ n := by
-      simpa using noiseless_code_le_pow CT₂ hCT₂
-    have hT1 : bits (mT₁ : ℝ) / n ≤ bits 10 := by
-      simpa using rate_pow_le hn hmT₁ hT1_card
-    have hT2 : bits (mT₂ : ℝ) / n ≤ bits 10 := by
-      simpa using rate_pow_le hn hmT₂ hT2_card
-    have h27 : bits ((27 ^ n : ℕ) : ℝ) / n = bits 27 := by
-      simpa using rate_pow_eq 27 n hn
-    have h100 : bits ((100 ^ n : ℕ) : ℝ) / n = bits 100 := by
-      simpa using rate_pow_eq 100 n hn
-    have h1mγ : 0 ≤ 1 - γ := by linarith
-    have ha : γ * (bits (mS : ℝ) / n) + (1 - γ) * (bits (mT₁ : ℝ) / n) ≤
-        γ * bits 3 + (1 - γ) * bits 10 :=
-      add_le_add (mul_le_mul_of_nonneg_left hS hγ.le) (mul_le_mul_of_nonneg_left hT1 h1mγ)
-    have hb : γ * (bits (mB : ℝ) / n) + (1 - γ) * (bits (mT₂ : ℝ) / n) ≤
-        γ * bits 7 + (1 - γ) * bits 10 :=
-      add_le_add (mul_le_mul_of_nonneg_left hB hγ.le) (mul_le_mul_of_nonneg_left hT2 h1mγ)
-    have hj : γ * bits 27 + (1 - γ) * bits 100 ≤
-        γ * (bits ((27 ^ n : ℕ) : ℝ) / n) + (1 - γ) * (bits ((100 ^ n : ℕ) : ℝ) / n) := by
-      rw [h27, h100]
-    have hd := Core.defect_R1 γ _ _ _ hγ hγ' ha hb hj
-    have hsq := Core.strict_square_gap γ hγ hγ'
-    exact ⟨hsq.1, hsq.2, hd.1, Core.logarithmic_R2_certificate⟩
+lemma zs_fin (n : ℕ) (f : ℕ → ℤ) : zs n f = ∑ i : Fin n, f i := by
+  rw [Fin.sum_univ_eq_sum_range]
+  induction n with
+  | zero => simp [zs]
+  | succ n ih => simp only [zs, ih, Finset.sum_range_succ]
 
-theorem kneser_hypergraph_list_vs_pairwise_zero_error_gap
-    {V : Type} [Fintype V] [DecidableEq V]
-    (k : ℕ) (hk : 0 < k) (hV : Fintype.card V = 2 * k + 1) :
-    (∀ A₁ A₂ : Finset V, A₁.card = k → A₂.card = k → ∃ v : V, v ∉ A₁ ∧ v ∉ A₂) ∧
-    (∀ Y₁ Y₂ : Finset V, Y₁.card = k + 1 → Y₂.card = k + 1 → (Y₁ ∩ Y₂).Nonempty) ∧
-    ((∃ T : Finset V, Covers k T ∧ T.card = k + 1) ∧
-      ∀ T : Finset V, Covers k T → k + 1 ≤ T.card) ∧
-    IsGreatest
-      {r : ℝ | ∃ p : V → ℝ, FractionalListPacking k p ∧ 0 < ∑ v : V, p v ∧ r = bits (∑ v : V, p v)}
-      (bits (((2 : ℝ) * k + 1) / (k + 1))) ∧
-    0 < bits (((2 : ℝ) * k + 1) / (k + 1)) ∧
-    bits (((2 : ℝ) * k + 1) / (k + 1)) < 1 := by
-  have hch := Core.Helly.chromatic_exact (V := V) k hV
-  refine ⟨fun A₁ A₂ h1 h2 => Core.Helly.pair_blind k hV A₁ A₂ h1 h2, ?_, hch, ?_, ?_, ?_⟩
-  · intro Y₁ Y₂ h1 h2
-    have hunion : (Y₁ ∪ Y₂).card ≤ 2 * k + 1 := by
-      calc
-        (Y₁ ∪ Y₂).card ≤ Fintype.card V := Finset.card_le_univ _
-        _ = 2 * k + 1 := hV
-    have hadd := Finset.card_union_add_card_inter Y₁ Y₂
-    have hpos : 0 < (Y₁ ∩ Y₂).card := by omega
-    exact Finset.card_pos.mp hpos
-  · constructor
-    · let p₀ : V → ℝ := fun _ => 1 / ((k : ℝ) + 1)
-      have hk1 : (0 : ℝ) < (k : ℝ) + 1 := by positivity
-      have hpack : FractionalListPacking k p₀ := by
-        refine ⟨fun _ => by positivity, ?_⟩
-        intro Y hY
-        simp only [p₀, Finset.sum_const, hY, nsmul_eq_mul, Nat.cast_add, Nat.cast_one]
-        rw [mul_one_div_cancel hk1.ne']
-      have hsum : (∑ v : V, p₀ v) = ((2 : ℝ) * k + 1) / (k + 1) := by
-        simp only [p₀, Finset.sum_const, Finset.card_univ, hV, nsmul_eq_mul,
-          Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
-        ring
-      have hpos : 0 < ∑ v : V, p₀ v := by
-        rw [hsum]
-        positivity
-      exact ⟨p₀, hpack, hpos, by rw [hsum]⟩
-    · rintro r ⟨p, hp, hsum_pos, rfl⟩
-      have : NeZero (2 * k + 1) := ⟨by omega⟩
-      let eV : Fin (2 * k + 1) ≃ V := (Fintype.equivFinOfCardEq hV).symm
-      let emb₀ : Fin (k + 1) ↪ Fin (2 * k + 1) :=
-        ⟨fun j => ⟨j.val, by omega⟩, fun a b h => Fin.ext (by simpa using congrArg Fin.val h)⟩
-      let shiftSet : Fin (2 * k + 1) → Finset V := fun i =>
-        Finset.univ.map ((emb₀.trans (Equiv.addLeft i).toEmbedding).trans eV.toEmbedding)
-      have hshift_le : ∀ i : Fin (2 * k + 1),
-          (∑ j : Fin (k + 1), p (eV (i + emb₀ j))) ≤ 1 := by
-        intro i
-        have hcard : (shiftSet i).card = k + 1 := by simp [shiftSet]
-        have hle := hp.2 (shiftSet i) hcard
-        simpa [shiftSet] using hle
-      have hdouble :
-          ((k : ℝ) + 1) * (∑ v : V, p v) ≤ (2 : ℝ) * k + 1 := by
-        have h1 :
-            (∑ i : Fin (2 * k + 1), ∑ j : Fin (k + 1), p (eV (i + emb₀ j))) ≤
-              ∑ _i : Fin (2 * k + 1), (1 : ℝ) :=
-          Finset.sum_le_sum (fun i _ => hshift_le i)
-        have h2 :
-            (∑ i : Fin (2 * k + 1), ∑ j : Fin (k + 1), p (eV (i + emb₀ j))) =
-              ((k : ℝ) + 1) * (∑ v : V, p v) := by
-          rw [Finset.sum_comm]
-          have hinner : ∀ j : Fin (k + 1),
-              (∑ i : Fin (2 * k + 1), p (eV (i + emb₀ j))) = ∑ v : V, p v := by
-            intro j
-            exact Equiv.sum_comp ((Equiv.addRight (emb₀ j)).trans eV) p
-          simp_rw [hinner]
-          simp [Nat.cast_add]
-        have h3 : (∑ _i : Fin (2 * k + 1), (1 : ℝ)) = (2 : ℝ) * k + 1 := by
-          simp [Nat.cast_add, Nat.cast_mul]
-        linarith
-      have hk1 : (0 : ℝ) < (k : ℝ) + 1 := by positivity
-      have htot_le : (∑ v : V, p v) ≤ ((2 : ℝ) * k + 1) / ((k : ℝ) + 1) := by
-        rw [le_div_iff₀ hk1]
-        linarith
-      exact bits_mono_pos hsum_pos htot_le
-  · have hrat := Core.Helly.fractional_ratio_strict k hk
-    have hlog1 : bits 1 = 0 := by simp [bits]
-    rw [← hlog1]
-    exact Core.bits_strict (by norm_num) hrat
-  · exact Core.Helly.fractional_rate_lt_one k
+instance (i j : X) : Decidable (B i j) :=
+  inferInstanceAs (Decidable (D i j = 0))
+instance (i j : X) : Decidable (S i j) :=
+  inferInstanceAs (Decidable (D i j = -1))
+
+def N (b : Bool) (i j : ℕ) : ℤ :=
+  if b then (if i = j then 54 else 0) - 9 * D i j - 5 else 1 + 3 * D i j
+
+theorem lines_check : ∀ i j : X,
+    (i = j → D i j = 1) ∧ (i ≠ j → D i j = 0 ∨ D i j = -1) := by
+  decide +kernel
+
+theorem D_symm : ∀ i j : X, D i j = D j i := by
+  decide +kernel
+
+theorem gramB_check : ∀ i j : X,
+    zs 27 (fun k => N true i k * N true j k) = 54 * N true i j := by
+  decide +kernel
+
+theorem gramS_check : ∀ i j : X,
+    zs 27 (fun k => N false i k * N false j k) = 18 * N false i j := by
+  decide +kernel
+
+lemma D_diag (i : X) : D i i = 1 := (lines_check i i).1 rfl
+lemma N_true_diag (i : X) : N true i i = 40 := by
+  norm_num [N, D_diag]
+lemma N_false_diag (i : X) : N false i i = 4 := by
+  norm_num [N, D_diag]
+
+lemma N_true_B (i j : X) (h : B i j) : N true i j = -5 := by
+  have h0 : D i j = 0 := h
+  have hne : i ≠ j := by
+    rintro rfl
+    rw [D_diag] at h0
+    exact one_ne_zero h0
+  have hne' : (i : ℕ) ≠ j := fun e => hne (Fin.ext e)
+  norm_num [N, h0, hne, hne']
+
+lemma N_false_S (i j : X) (h : S i j) : N false i j = -2 := by
+  have h1 : D i j = -1 := h
+  norm_num [N, h1]
+
+def gv (M : ℕ → ℕ → ℤ) (w c2 : ℝ) (i : X) (o : Option X) : ℝ :=
+  o.elim w fun k => Real.sqrt c2 * M i k
+
+lemma gram_dot (M : ℕ → ℕ → ℤ) (lam : ℤ) (w c2 : ℝ) (hc : 0 ≤ c2)
+    (hg : ∀ i j : X, zs 27 (fun k => M i k * M j k) = lam * M i j)
+    (i j : X) :
+    dot (gv M w c2 i) (gv M w c2 j) = w * w + c2 * lam * M i j := by
+  have e : (∑ k : X, (M i k : ℝ) * M j k) = lam * M i j := by
+    have := hg i j
+    rw [zs_fin] at this
+    exact_mod_cast this
+  have t : ∀ k : X, Real.sqrt c2 * (M i k : ℝ) * (Real.sqrt c2 * M j k)
+      = c2 * ((M i k : ℝ) * M j k) := by
+    intro k
+    rw [show Real.sqrt c2 * (M i k : ℝ) * (Real.sqrt c2 * M j k)
+        = (Real.sqrt c2 * Real.sqrt c2) * ((M i k : ℝ) * M j k) by ring,
+      Real.mul_self_sqrt hc]
+  simp only [dot, gv, Fintype.sum_option, Option.elim, t]
+  rw [← Finset.mul_sum, e]
+  ring
+
+def gramRep (F : Sep X) (M : ℕ → ℕ → ℤ) (lam : ℤ) (w c2 : ℝ)
+    (hc : 0 ≤ c2)
+    (hg : ∀ i j : X, zs 27 (fun k => M i k * M j k) = lam * M i j)
+    (hd : ∀ i : X, w * w + c2 * lam * M i i = w)
+    (ho : ∀ i j : X, F i j → w * w + c2 * lam * M i j = 0) :
+    Rep F (fun _ => w) (Option X) where
+  h := fun o => o.elim 1 fun _ => 0
+  v := gv M w c2
+  hh := by simp [dot, Fintype.sum_option, Option.elim]
+  vh := by
+    intro i
+    simp [dot, Fintype.sum_option, Option.elim, gv]
+  vv := fun i => (gram_dot M lam w c2 hc hg i i).trans (hd i)
+  orth := fun i j hij => (gram_dot M lam w c2 hc hg i j).trans (ho i j hij)
+
+def repB : Rep B (fun _ => (1 / 9 : ℝ)) (Option X) :=
+  gramRep B (N true) 54 (1 / 9) (1 / 21870) (by norm_num) gramB_check
+    (fun i => by rw [N_true_diag]; norm_num)
+    (fun i j h => by rw [N_true_B i j h]; norm_num)
+
+def repS : Rep S (fun _ => (1 / 3 : ℝ)) (Option X) :=
+  gramRep S (N false) 18 (1 / 3) (1 / 324) (by norm_num) gramS_check
+    (fun i => by rw [N_false_diag]; norm_num)
+    (fun i j h => by rw [N_false_S i j h]; norm_num)
+
+/-! Asymmetric fitting and zero extension. -/
+
+lemma biorthogonal_independent [Fintype Y] [Fintype A]
+    (u v : A → Y → ℝ)
+    (hd : ∀ a, dot (u a) (v a) = 1)
+    (ho : ∀ a b, a ≠ b → dot (u a) (v b) = 0) :
+    LinearIndependent ℝ u := by
+  rw [Fintype.linearIndependent_iff]
+  intro c hc a
+  have he : dot (∑ b, c b • u b) (v a) =
+      ∑ b, c b * dot (u b) (v a) := by
+    unfold dot
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+      Finset.sum_mul, Finset.mul_sum, mul_assoc]
+    exact Finset.sum_comm
+  rw [hc] at he
+  have hz : dot (0 : Y → ℝ) (v a) = 0 := by simp [dot]
+  rw [hz, Finset.sum_eq_single a] at he
+  · simpa [hd] using he.symm
+  · intro b _ hba
+    rw [ho b a hba, mul_zero]
+  · intro ha
+    exact absurd (Finset.mem_univ a) ha
+
+theorem Fit.upper [Fintype Y] (f : Fit G Y) :
+    Upper G (Fintype.card Y) := by
+  intro I A _ _ x hx
+  let u : A → (I → Y) → ℝ := fun a => pw fun i => f.l (x a i)
+  let v : A → (I → Y) → ℝ := fun a => pw fun i => f.r (x a i)
+  have hd : ∀ a, dot (u a) (v a) = 1 := by
+    intro a
+    simp [u, v, dotPw, f.diag]
+  have ho : ∀ a b, a ≠ b → dot (u a) (v b) = 0 := by
+    intro a b hab
+    obtain ⟨i, hi⟩ := hx a b hab
+    simp only [u, v, dotPw]
+    exact Finset.prod_eq_zero (Finset.mem_univ i) (f.orth _ _ hi)
+  have hdim := (biorthogonal_independent u v hd ho).fintype_card_le_finrank
+  first
+    | simpa using hdim
+    | (rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fun] at hdim
+       exact hdim)
+
+def lineL (x : X) (k : Fin 7) : ℝ := leftLine x k
+def lineR (x : X) (k : Fin 7) : ℝ := line x k
+
+lemma line_dot (x y : X) : dot (lineL x) (lineR y) = (D x y : ℝ) := by
+  first
+    | (unfold dot lineL lineR D
+       rw [zs_fin]
+       push_cast
+       done)
+    | (simp only [dot, lineL, lineR, D, zs_fin]
+       push_cast
+       rfl)
+    | simp [dot, lineL, lineR, D, zs_fin]
+
+def fitB : Fit B (Fin 7) where
+  l := lineL
+  r := lineR
+  diag := by
+    intro x
+    simp [line_dot, D_diag]
+  orth := by
+    intro x y h
+    change D x y = 0 at h
+    simp [line_dot, h]
+
+def pad {n : ℕ} (u : Fin n → ℝ) (i : Fin (n + 1)) : ℝ :=
+  if hi : i.val < n then u ⟨i.val, hi⟩ else 0
+
+lemma dot_pad {n : ℕ} (u v : Fin n → ℝ) :
+    dot (pad u) (pad v) = dot u v := by
+  unfold dot
+  rw [Fin.sum_univ_castSucc]
+  have hl (w : Fin n → ℝ) : pad w (Fin.last n) = 0 := by simp [pad]
+  have hc (w : Fin n → ℝ) (i : Fin n) : pad w i.castSucc = w i := by
+    simp [pad, i.isLt]
+  simp only [hl, hc, zero_mul, add_zero]
+
+def unitCoord {n : ℕ} (x i : Fin n) : ℝ := if i = x then 1 else 0
+
+lemma unitCoord_dot {n : ℕ} (x y : Fin n) :
+    dot (unitCoord x) (unitCoord y) = if x = y then 1 else 0 := by
+  unfold dot unitCoord
+  rw [Finset.sum_eq_single x]
+  · simp
+  · intro i _ hi
+    simp [hi]
+  · intro hx
+    exact (hx (Finset.mem_univ x)).elim
+
+/-! Exact marginal types and strict finite-block obstruction. -/
+
+lemma SameType.occurs [Fintype I] {x : A → I → V}
+    (h : SameType x) (a b : A) (i : I) :
+    ∃ j, x b j = x a i := by
+  have hp :
+      0 < (Finset.univ.filter fun j => x a j = x a i).card :=
+    Finset.card_pos.mpr ⟨i, Finset.mem_filter.mpr
+      ⟨Finset.mem_univ i, rfl⟩⟩
+  rw [h a b (x a i)] at hp
+  obtain ⟨j, hj⟩ := Finset.card_pos.mp hp
+  exact ⟨j, (Finset.mem_filter.mp hj).2⟩
+
+lemma marginal_separator [Fintype I]
+    {x : A → I → V × W}
+    (hx : Code (Par G H) x)
+    (hl : SameType (fun a i => (x a i).1))
+    (hr : SameType (fun a i => (x a i).2))
+    (a b : A) (hab : a ≠ b) :
+    ∃ z : V × W, ∀ c : A, ∃ j : I, Par G H z (x c j) := by
+  obtain ⟨i, hi⟩ := hx a b hab
+  refine ⟨x a i, ?_⟩
+  intro c
+  rcases (hi : G (x a i).1 (x b i).1 ∨ H (x a i).2 (x b i).2)
+      with hg | hh
+  · obtain ⟨j, hj⟩ := hl.occurs b c i
+    refine ⟨j, Or.inl ?_⟩
+    change (x c j).1 = (x b i).1 at hj
+    rw [hj]
+    exact hg
+  · obtain ⟨j, hj⟩ := hr.occurs b c i
+    refine ⟨j, Or.inr ?_⟩
+    change (x c j).2 = (x b i).2 at hj
+    rw [hj]
+    exact hh
+
+theorem marginal_extension [Fintype I]
+    (sg : ∀ u v, G u v → G v u)
+    (sh : ∀ u v, H u v → H v u)
+    {x : A → I → V × W}
+    (hx : Code (Par G H) x)
+    (hl : SameType (fun a i => (x a i).1))
+    (hr : SameType (fun a i => (x a i).2))
+    (a b : A) (hab : a ≠ b) :
+    ∃ y : Option A → I → V × W,
+      Code (Par G H) y ∧ ∀ c, y (some c) = x c := by
+  obtain ⟨z, hz⟩ := marginal_separator hx hl hr a b hab
+  let y : Option A → I → V × W :=
+    fun o => o.elim (fun _ => z) x
+  refine ⟨y, ?_, fun _ => rfl⟩
+  intro u v huv
+  cases u with
+  | none =>
+    cases v with
+    | none => exact (huv rfl).elim
+    | some c => exact hz c
+  | some c =>
+    cases v with
+    | none =>
+      obtain ⟨j, hj⟩ := hz c
+      refine ⟨j, ?_⟩
+      change G (x c j).1 z.1 ∨ H (x c j).2 z.2
+      rcases (hj : G z.1 (x c j).1 ∨ H z.2 (x c j).2) with h | h
+      · exact Or.inl (sg _ _ h)
+      · exact Or.inr (sh _ _ h)
+    | some d =>
+      exact hx c d (fun e => huv (congrArg some e))
+
+theorem strict_marginal_upper [Fintype I] [Fintype A]
+    {m : ℕ} (hu : Upper (Par G H) m)
+    (sg : ∀ u v, G u v → G v u)
+    (sh : ∀ u v, H u v → H v u)
+    {x : A → I → V × W}
+    (hx : Code (Par G H) x)
+    (hl : SameType (fun a i => (x a i).1))
+    (hr : SameType (fun a i => (x a i).2))
+    (a b : A) (hab : a ≠ b) :
+    Fintype.card A < m ^ Fintype.card I := by
+  obtain ⟨y, hy, _⟩ := marginal_extension sg sh hx hl hr a b hab
+  have h := hu I (Option A) y hy
+  rw [Fintype.card_option] at h
+  exact Nat.lt_of_succ_le h
+
+/-! Named graphs, the shifted fit `fitG1`, concrete exact capacities. -/
+
+lemma S_symm : ∀ u v : X, S u v → S v u := by
+  intro u v h
+  change D v u = -1
+  rw [D_symm v u]
+  exact h
+
+def l1 (x : X) : Option (Fin 7) → ℝ
+  | none => 1 / 2
+  | some k => lineL x k / 2
+
+def r1 (y : X) : Option (Fin 7) → ℝ
+  | none => 1
+  | some k => lineR y k
+
+lemma g1_dot (x y : X) : dot (l1 x) (r1 y) = (1 + (D x y : ℝ)) / 2 := by
+  have h := line_dot x y
+  unfold dot at h ⊢
+  simp only [Fintype.sum_option, l1, r1]
+  have hs : ∑ k : Fin 7, lineL x k / 2 * lineR y k
+      = (∑ k : Fin 7, lineL x k * lineR y k) / 2 := by
+    rw [Finset.sum_div]
+    exact Finset.sum_congr rfl fun k _ => by ring
+  rw [hs, h]
+  ring
+
+def fitG1 : Fit G1 (Option (Fin 7)) where
+  l := l1
+  r := r1
+  diag := by
+    intro x
+    rw [g1_dot, D_diag]
+    norm_num
+  orth := by
+    intro x y h
+    change D x y = -1 at h
+    rw [g1_dot, h]
+    norm_num
+
+theorem upper_G1_fit : Upper G1 8 := by
+  have h := fitG1.upper
+  rwa [Fintype.card_option, Fintype.card_fin] at h
+
+theorem upper_G0_fit : Upper G0 7 := by
+  have h := fitB.upper
+  rwa [Fintype.card_fin] at h
+
+theorem hitComplete (m : ℕ) : Hit (CompleteSep m) m := ⟨id, fun _ _ h => h⟩
+
+theorem Hit.par {m k : ℕ} (hg : Hit G m) (hh : Hit H k) :
+    Hit (Par G H) (m * k) := by
+  obtain ⟨x, hx⟩ := hg
+  obtain ⟨y, hy⟩ := hh
+  refine ⟨fun a => (x (finProdFinEquiv.symm a).1,
+    y (finProdFinEquiv.symm a).2), ?_⟩
+  intro a b hab
+  have hne : finProdFinEquiv.symm a ≠ finProdFinEquiv.symm b :=
+    fun e => hab (finProdFinEquiv.symm.injective e)
+  by_cases h1 : (finProdFinEquiv.symm a).1 = (finProdFinEquiv.symm b).1
+  · exact Or.inr (hy _ _ fun h2 => hne (Prod.ext h1 h2))
+  · exact Or.inl (hx _ _ h1)
+
+theorem hitS : Hit S 3 :=
+  ⟨![0, 6, 22], by
+    first
+      | decide +kernel
+      | (intro a b h
+         fin_cases a <;> fin_cases b <;>
+           first | exact absurd rfl h | decide +kernel)⟩
+
+theorem upperS : Upper S 3 :=
+  repS.kraft.upper (m := 3) fun _ => by norm_num
+
+theorem exact_S : Exact S 3 := ⟨hitS, upperS⟩
+
+theorem exact_complete (m : ℕ) (hm : 0 < m) : Exact (CompleteSep m) m := by
+  refine ⟨hitComplete m, (emptyRep m hm).kraft.upper (m := m) fun _ => ?_⟩
+  have h : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
+  exact (mul_inv_cancel₀ h).ge
+
+theorem upperParS8 : Upper (Par S (CompleteSep 8)) (3 * 8) :=
+  (repS.par (emptyRep 8 (by norm_num))).kraft.upper (m := 3 * 8) fun _ => by
+    simp only [tensorW, flat]
+    norm_num
+
+theorem exact_parS8 : Exact (Par S (CompleteSep 8)) (3 * 8) :=
+  ⟨Hit.par hitS (hitComplete 8), upperParS8⟩
+
+theorem eight_mul_three_lt : 8 * 3 < 27 := by norm_num
+
+theorem parS8_capacity_lt_alphabet : 3 * 8 < Fintype.card X := by simp
+
+/-! Empirical types, L∞-typicality, typical codes. -/
+
+lemma sameType_of_typical0 [Fintype I] {x : A → I → V} {p : V → ℝ}
+    (h : ∀ a, LinfTypical p 0 (x a)) : SameType x := by
+  intro a b v
+  have e : (occ (x a) v : ℝ) / Fintype.card I
+      = (occ (x b) v : ℝ) / Fintype.card I := by
+    have h1 := sub_eq_zero.mp (abs_nonpos_iff.mp (h a v))
+    have h2 := sub_eq_zero.mp (abs_nonpos_iff.mp (h b v))
+    unfold empFreq at h1 h2
+    rw [h1, h2]
+  show occ (x a) v = occ (x b) v
+  by_cases hn : Fintype.card I = 0
+  · have h1 : occ (x a) v ≤ Fintype.card I := Finset.card_le_univ _
+    have h2 : occ (x b) v ≤ Fintype.card I := Finset.card_le_univ _
+    omega
+  · have hn' : (Fintype.card I : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+    have h3 := (div_left_inj' hn').mp e
+    exact_mod_cast h3
+
+lemma sum_fiber [Fintype I] [Fintype V] (x : I → V) (g : V → ℝ) :
+    ∑ i, g (x i) = ∑ v, (occ x v : ℝ) * g v := by
+  have h1 : ∀ i, g (x i) = ∑ v, if x i = v then g v else 0 := by
+    intro i
+    simp [Finset.sum_ite_eq]
+  rw [Finset.sum_congr rfl fun i _ => h1 i, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun v _ => ?_
+  rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const,
+    nsmul_eq_mul]
+  first | rfl | simp [occ]
+
+/-- Operational typical-code bound (Kraft form, arbitrary `δ`). -/
+theorem Kraft.typical_bound [Fintype V] [Fintype I] [Fintype A]
+    {w : V → ℝ} (hK : Kraft G w) (hw0 : ∀ v, 0 < w v) (hw1 : ∀ v, w v ≤ 1)
+    {p : V → ℝ} {δ : ℝ} {x : A → I → V} (hx : Code G x)
+    (ht : ∀ a, LinfTypical p δ (x a)) :
+    (Fintype.card A : ℝ) ≤
+      Real.exp (Fintype.card I * ∑ v, (p v + δ) * -Real.log (w v)) := by
+  obtain ⟨E, hE⟩ : ∃ E : ℝ,
+      E = Fintype.card I * ∑ v, (p v + δ) * -Real.log (w v) := ⟨_, rfl⟩
+  rw [← hE]
+  have hc : ∀ a, Real.exp (-E) ≤ ∏ i, w (x a i) := by
+    intro a
+    have hp : ∏ i, w (x a i) = Real.exp (∑ i, Real.log (w (x a i))) := by
+      rw [Real.exp_sum]
+      exact Finset.prod_congr rfl fun i _ => (Real.exp_log (hw0 _)).symm
+    rw [hp, Real.exp_le_exp, sum_fiber (x a) (fun v => Real.log (w v))]
+    have hE' : -E = ∑ v, (Fintype.card I : ℝ) * (p v + δ) * Real.log (w v) := by
+      rw [hE, Finset.mul_sum, ← Finset.sum_neg_distrib]
+      exact Finset.sum_congr rfl fun v _ => by ring
+    rw [hE']
+    refine Finset.sum_le_sum fun v _ => ?_
+    have hl : Real.log (w v) ≤ 0 := Real.log_nonpos (hw0 v).le (hw1 v)
+    have hcnt : (occ (x a) v : ℝ) ≤ Fintype.card I * (p v + δ) := by
+      have h1 := (abs_le.mp (ht a v)).2
+      unfold empFreq at h1
+      by_cases hn : Fintype.card I = 0
+      · have h0' : occ (x a) v ≤ Fintype.card I := Finset.card_le_univ _
+        have h0 : occ (x a) v = 0 := by omega
+        rw [h0, hn]
+        simp
+      · have hpos : (0 : ℝ) < Fintype.card I :=
+          Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
+        have h2 : (occ (x a) v : ℝ) / Fintype.card I ≤ p v + δ := by linarith
+        first
+          | (rw [div_le_iff₀ hpos] at h2; linarith)
+          | (rw [div_le_iff hpos] at h2; linarith)
+    have := mul_le_mul_of_nonpos_right hcnt hl
+    linarith
+  have h := hK.lower_product hx hc
+  have hpos := Real.exp_pos E
+  have e : Real.exp (-E) * Real.exp E = 1 := by
+    rw [← Real.exp_add]
+    simp
+  have h2 := mul_le_mul_of_nonneg_right h hpos.le
+  calc (Fintype.card A : ℝ)
+      = Fintype.card A * (Real.exp (-E) * Real.exp E) := by rw [e, mul_one]
+    _ = Fintype.card A * Real.exp (-E) * Real.exp E := by ring
+    _ ≤ 1 * Real.exp E := h2
+    _ = Real.exp E := one_mul _
+
+theorem typical_bound_S [Fintype I] [Fintype A] {p : X → ℝ} {δ : ℝ}
+    {x : A → I → X} (hx : Code S x) (ht : ∀ a, LinfTypical p δ (x a)) :
+    (Fintype.card A : ℝ) ≤
+      Real.exp (Fintype.card I *
+        ∑ v, (p v + δ) * -Real.log ((fun _ => (1 / 3 : ℝ)) v)) :=
+  repS.kraft.typical_bound (fun _ => by norm_num) (fun _ => by norm_num) hx ht
+
+/-- Operational strict bound for exactly typical codes. -/
+theorem typical_code_strict [Fintype I] [Fintype A] {m : ℕ}
+    (hu : Upper (Par G H) m)
+    (sg : ∀ u v, G u v → G v u) (sh : ∀ u v, H u v → H v u)
+    {x : A → I → V × W} (hx : TypicalCode G H p q 0 x)
+    (a b : A) (hab : a ≠ b) :
+    Fintype.card A < m ^ Fintype.card I :=
+  strict_marginal_upper hu sg sh hx.1
+    (sameType_of_typical0 (x := fun a i => (x a i).1) fun c => (hx.2 c).1)
+    (sameType_of_typical0 (x := fun a i => (x a i).2) fun c => (hx.2 c).2)
+    a b hab
+
+theorem typical_code_parS8 [Fintype I] [Fintype A]
+    {p : X → ℝ} {q : Fin 8 → ℝ} {x : A → I → X × Fin 8}
+    (hx : TypicalCode S (CompleteSep 8) p q 0 x) (a b : A) (hab : a ≠ b) :
+    Fintype.card A < (3 * 8) ^ Fintype.card I :=
+  typical_code_strict upperParS8 S_symm (fun _ _ h => Ne.symm h) hx a b hab
+
+
+theorem orthonormal_kraft_and_biorthogonal_haemers_bounds :
+    (∀ {V Y : Type} [Fintype Y] {G : Sep V} {p : V → ℝ},
+      Nonempty (Rep G p Y) → Kraft G p) ∧
+    (∀ {V W Y Z : Type} [Fintype Y] [Fintype Z] {G : Sep V} {H : Sep W} {p : V → ℝ} {q : W → ℝ},
+      Nonempty (Rep G p Y) → Nonempty (Rep H q Z) →
+      Nonempty (Rep (Par G H) (tensorW p q) (Y × Z)) ∧
+      Nonempty (Rep (ConfusableJoin G H) (mix p q) (Y × Z))) ∧
+    (∀ {V : Type} {G : Sep V} {p : V → ℝ} {m : ℕ},
+      Kraft G p → (∀ v, 1 ≤ (m : ℝ) * p v) → Upper G m) ∧
+    (∀ {V Y : Type} [Fintype Y] {G : Sep V},
+      Nonempty (Fit G Y) → Upper G (Fintype.card Y)) :=
+  ⟨fun ⟨r⟩ => r.kraft,
+   fun ⟨r⟩ ⟨s⟩ => ⟨⟨r.par s⟩, ⟨r.link s⟩⟩,
+   fun h hw => h.upper hw,
+   fun ⟨f⟩ => f.upper⟩
+
+theorem schlafli_27_lines_haemers_and_exact_parallel_capacity :
+    (∀ i j : X, (i = j → D i j = 1) ∧ (i ≠ j → D i j = 0 ∨ D i j = -1) ∧ D i j = D j i) ∧
+    Upper G0 7 ∧
+    Upper G1 8 ∧
+    Kraft B (fun _ => (1 / 9 : ℝ)) ∧
+    Kraft S (fun _ => (1 / 3 : ℝ)) ∧
+    Exact S 3 ∧
+    Exact (CompleteSep 8) 8 ∧
+    Exact (Par S (CompleteSep 8)) (3 * 8) ∧
+    3 * 8 < Fintype.card X :=
+  ⟨fun i j => ⟨(lines_check i j).1, (lines_check i j).2, D_symm i j⟩,
+   upper_G0_fit, upper_G1_fit, repB.kraft, repS.kraft,
+   exact_S, exact_complete 8 (by norm_num), exact_parS8, parS8_capacity_lt_alphabet⟩
+
+theorem operational_typical_code_bounds_and_strict_marginal_obstruction :
+    (∀ {V I A : Type} [Fintype V] [Fintype I] [Fintype A]
+      {G : Sep V} {w p : V → ℝ} {δ : ℝ} {x : A → I → V},
+      Kraft G w → (∀ v, 0 < w v) → (∀ v, w v ≤ 1) →
+      Code G x → (∀ a, LinfTypical p δ (x a)) →
+      (Fintype.card A : ℝ) ≤
+        Real.exp (Fintype.card I * ∑ v, (p v + δ) * -Real.log (w v))) ∧
+    (∀ {I A : Type} [Fintype I] [Fintype A]
+      {p : X → ℝ} {δ : ℝ} {x : A → I → X},
+      Code S x → (∀ a, LinfTypical p δ (x a)) →
+      (Fintype.card A : ℝ) ≤
+        Real.exp (Fintype.card I * ∑ v : X, (p v + δ) * -Real.log ((1 / 3 : ℝ)))) ∧
+    (∀ {V W I A : Type} [Fintype I] [Fintype A]
+      {G : Sep V} {H : Sep W} {p : V → ℝ} {q : W → ℝ} {m : ℕ}
+      {x : A → I → V × W},
+      Upper (Par G H) m →
+      (∀ u v, G u v → G v u) → (∀ u v, H u v → H v u) →
+      TypicalCode G H p q 0 x →
+      ∀ a b : A, a ≠ b → Fintype.card A < m ^ Fintype.card I) ∧
+    (∀ {I A : Type} [Fintype I] [Fintype A]
+      {p : X → ℝ} {q : Fin 8 → ℝ} {x : A → I → X × Fin 8},
+      TypicalCode S (CompleteSep 8) p q 0 x →
+      ∀ a b : A, a ≠ b → Fintype.card A < (3 * 8) ^ Fintype.card I) :=
+  ⟨fun hK hw0 hw1 hx ht => hK.typical_bound hw0 hw1 hx ht,
+   fun hx ht => typical_bound_S hx ht,
+   fun hu sg sh hx a b hab => typical_code_strict hu sg sh hx a b hab,
+   fun hx a b hab => typical_code_parS8 hx a b hab⟩
 
 end CharpenayZeroError
+
+end

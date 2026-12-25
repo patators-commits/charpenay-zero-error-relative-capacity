@@ -2,9 +2,22 @@
 version: "v0.4"
 
 project:
-  name: "Schlaefli-Haemers All-Blocklength Zero-Error Capacity Separation, Double-Blowup Product Codes, and Kneser Fractional List-Capacity Gaps"
+  name: "Zero-Error Block & Relative Typical Capacity: Tensor Orthonormal Kraft Packing, Biorthogonal Haemers Bounds, 27-Line Schlafli Graphs, and Strict Typical-Code Sub-Multiplicativity"
   description: >-
-    Unconditional Lean 4.37.1 + Mathlib v4.37.1 formalization (zero sorry, zero native_decide) of all-blocklength Shannon zero-error block-code capacity bounds on the 27-vertex Schlaefli/Clebsch complementary pair (alpha(B) = 6, exact C_0(S) = log_2 3 via tensored symmetric-idempotent Gram-Bessel certificates, Haemers tensor-rank bound C_0(B) <= log_2 7, C_0(S strong-product B) >= log_2 27, and super-additive block-rate gap >= log_2(9/7) for every blocklength n >= 1), double-blowup zero-error block codes in product channels, 62/63-vertex relative-rate non-reconstruction and 74-vertex all-blocklength weighted zero-error rate gaps addressing Open Questions 1 and 2 of Charpenay, Le Treust, and Roumy (IEEE Trans. Inf. Theory 2026; companion preprint doi:10.5281/zenodo.25430009), and exact fractional zero-error list-channel capacity log_2((2k+1)/(k+1)) on Kneser hypergraphs.
+    Unconditional Lean 4.37.1 + Mathlib v4.37.1 formalization (zero sorry, zero native_decide)
+    of operational zero-error block codes (Code G x) and L_infty-typical zero-error codes
+    (TypicalCode G H p q delta x):
+    (1) orthonormal Lovasz representations (Rep) -> multiplicative tensor Kraft packing
+    inequality across all finite block lengths, closed under parallel product Par and confusable
+    join ConfusableJoin, plus biorthogonal Haemers fittings (Fit) -> universal exponential
+    block-capacity bound Upper G |Y|;
+    (2) explicit 27-line Schlafli cubic-surface graphs G0 = B (skew lines) and G1 = S (meeting
+    lines) on X = Fin 27 via the Lorentzian I_{1,6} intersection pairing D: proves Upper G0 7,
+    Upper G1 8, Kraft B (1/9), Kraft S (1/3), Exact S 3, and Exact (Par S (CompleteSep 8)) 24
+    (24 < 27 = |X|); and
+    (3) operational L_infty-typical zero-error code rate bound |A| <= exp(|I| sum (p(v)+delta)
+    (-log w(v))) and strict constant-composition finite-block sub-multiplicativity |A| < m^|I|
+    (|A| < 24^|I| on Par S (CompleteSep 8)) for every nontrivial 0-typical parallel code.
   authors:
     - "Aleksei Voskresenskii"
   license: "Apache-2.0"
@@ -13,47 +26,49 @@ project:
 
 classification:
   arxiv: ['cs.IT', 'math.CO']
-  msc2020: ['94A24', '05C50', '05C65']
+  msc2020: ['94A24', '05C50', '05C69']
 
 sources:
-  - title: "Negative Solutions to Open Questions on Relative Zero-Error Capacity via Schlaefli-Haemers Double Blowups and Kneser Helly Gaps"
+  - title: "Action Sufficiency under Bounded Observation, State, and Verification Budgets (Chapter 3: Zero-Error Block & Typical Capacity and the 27-Line Schlafli Separation)"
     authors:
       - "Aleksei Voskresenskii"
-    id: "https://doi.org/10.5281/zenodo.25430009"
+    id: "https://doi.org/10.5281/zenodo.25601139"
     type: "paper"
-    location: "All-Blocklength Schlaefli-Haemers Zero-Error Capacity Bounds, Double-Blowup Product Codes, 62/63/74-Vertex Relative-Rate Gaps, and Kneser Fractional List Capacity"
-    relationship: "formalizes"
+    location: "Zenodo Monograph doi:10.5281/zenodo.25601139 (December 2026), Chapter 3"
+    relationship: "adapts"
     license: "CC-BY-4.0"
     author_endorsement: "participated"
     note: >-
-      Formalizes unconditional all-blocklength zero-error block-code bounds on (S, B, Strong S B),
-      double-blowup zero-error product-channel codes, 62/63-vertex relative-rate peak non-reconstruction,
-      74-vertex all-blocklength weighted zero-error block-rate synergy gaps, and exact fractional
-      list-channel capacity on (2k+1)-vertex Kneser hypergraphs.
-  - title: "Zero-Error Capacity Relative to a Marginal Distribution"
+      Formalizes tensor orthonormal Kraft packing, biorthogonal Haemers rank bounds, explicit
+      Lorentzian I_{1,6} constructions on the 27-line Schlafli graphs (Upper G0 7, Upper G1 8,
+      Exact S 3, Exact (Par S K_8) 24), and operational L_infty-typical zero-error code bounds.
+  - title: "On Some Problems of Graph Theory, Set Theory, and Theory of Measure"
     authors:
-      - "Ugo Charpenay"
-      - "Mael Le Treust"
-      - "Aline Roumy"
+      - "Willem Haemers"
+    id: "https://doi.org/10.1109/TIT.1979.1056027"
     type: "paper"
-    location: "IEEE Transactions on Information Theory, 2026"
+    location: "IEEE Transactions on Information Theory, 25(2):231-232, 1979 (On Some Problems of Lovasz Concerning the Shannon Capacity of a Graph)"
     relationship: "background"
-    note: "Poses Open Questions 1 and 2 on zero-error relative capacity reconstruction and Marton region gaps."
+    note: "Introduces the Schlafli 27-line rank method separating matrix rank bounds from Lovasz theta."
     author_endorsement: "not-contacted"
-  - title: "On Some Eigenvalues of Graphs"
+  - title: "On the Shannon Capacity of a Graph"
     authors:
-      - "Willem H. Haemers"
+      - "Laszlo Lovasz"
+    id: "https://doi.org/10.1109/TIT.1979.1055985"
     type: "paper"
-    location: "Linear Algebra and its Applications 22 (1978), 73-91; IEEE Trans. Inf. Theory 25(2) (1979), 231-232"
+    location: "IEEE Transactions on Information Theory, 25(1):1-7, 1979"
     relationship: "background"
-    note: "Introduces the matrix-rank upper bound on Shannon zero-error capacity for the Schlaefli/Clebsch pair."
-    author_endorsement: "not-applicable"
+    note: "Foundational orthonormal representation upper bound on Shannon zero-error capacity."
+    author_endorsement: "not-contacted"
 
 related_formalizations: []
 
 status:
   scope: >-
-    Unconditionally proves all four channel-level zero-error capacity, double-blowup product-code, 62/63/74-vertex relative-rate separation, and Kneser fractional list-capacity theorems in Challenge.lean across arbitrary blocklengths n >= 1 (with asymptotic Fekete/typical-set bridges additionally structured in CharpenayZeroError/Core.lean).
+    Unconditionally proves all three flagship theorems in Challenge.lean directly on operational
+    finite-block zero-error codes Code G x and L_infty-typical codes TypicalCode (plus auxiliary
+    entropy/relative-capacity algebra in CharpenayZeroError.Core) with zero sorry, zero
+    native_decide, and only standard Lean axioms [propext, Classical.choice, Quot.sound].
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -70,18 +85,19 @@ automation:
         - "gemini-4-carbon"
       framework: "Cross-Architecture Adversarial Falsification & Quantifier Audit Protocol + Google Antigravity"
       tool_setup: >-
-        Adversarial multi-model mathematical proof synthesis, automated rational/exact
-        counterexample falsification suite, quantifier court auditing, and complete
-        Lean 4.37.1 + Mathlib v4.37.1 formalization verified via lake comparator
-        (Lean kernel, con-ron, and NanoDa) with zero sorry and zero native_decide.
+        Adversarial multi-model mathematical proof synthesis, exact integer Lorentzian Gram-matrix
+        verification over Pic(S) = I_{1,6}, quantifier court auditing, and complete Lean 4.37.1 +
+        Mathlib v4.37.1 formalization verified via lake comparator (Lean kernel, con-ron, and
+        NanoDa) with zero sorry and zero native_decide.
       cost:
         wall_time: "1 day"
         spend_usd: "subscription-based"
         hardware: "Linux 12-thread verification node + local Windows workstation"
       prompting_notes: >-
-        Independent cross-architecture rounds audited candidate theorems against exact
-        counterexamples before pinning statement quantifiers and synthesizing complete
-        sorry-free Lean 4 proofs.
+        Replaced scalar convex-program inequalities with operational block-code definitions
+        Code G x and TypicalCode G H p q delta x, constructed explicit 7D/8D Haemers fits and
+        28D orthonormal Gram representations on the 27-line Schlafli cubic-surface graphs, and
+        proved strict finite-block marginal-type sub-multiplicativity.
   spend_usd: "subscription-based"
   notes: >-
     Research directed and audited by Aleksei Voskresenskii (ORCID 0009-0001-8385-9704),
@@ -89,44 +105,36 @@ automation:
 
 fidelity:
   divergences: >-
-    All block-code capacity bounds and synergy gaps in Challenge.lean are proved directly at
-    every finite blocklength n >= 1 for zero-error block codes IsZeroErrorCode, while the 62-
-    and 63-vertex relative-rate non-reconstruction theorems take explicit concave/affine rate
-    envelope hypotheses summarizing typical-set mixing bounds.
+    none
 
 review:
   status: "self-assessed"
   reviewers: []
   notes: >-
-    Self-assessed prior to submission under the author's direction: audited every
-    definition and theorem signature in Challenge.lean for non-vacuity and exact
-    quantifier alignment against the cited mathematical sources, verified absence of
-    sorry, native_decide, or custom axioms across all proof modules, and checked
-    definitional compatibility of Challenge.lean and Solution.lean via lake comparator.
+    Human author self-assessment by Aleksei Voskresenskii: audited all zero-error block-code,
+    orthonormal representation, biorthogonal fitting, 27-line Schlafli graph, and L_infty-typical
+    code definitions and theorem signatures in Challenge.lean, verified zero sorry, zero
+    native_decide (using kernel reduction decide +kernel only inside proof terms), and checked
+    Challenge-Solution compatibility via lake comparator.
 
 alignment:
   namespace: "CharpenayZeroError"
   statements:
-    - source: "Schlaefli-Haemers all-blocklength zero-error capacity bounds and log_2(9/7) super-additivity"
-      lean: "CharpenayZeroError.schlaefli_haemers_all_blocklength_capacity_separation"
+    - source: "Tensor orthonormal Kraft packing and biorthogonal Haemers block-capacity framework"
+      lean: "CharpenayZeroError.orthonormal_kraft_and_biorthogonal_haemers_bounds"
       module: "Solution"
       status: "proved"
-      note: "Proves rank 7 over every Field K, alpha(B) = 6, exact n-shot capacity 3^n on S, Haemers tensor-rank bound <= 7^n on B, 27^n on Strong S B, and per-symbol rate gap >= log_2(9/7) for all n >= 1."
-    - source: "Double-blowup zero-error block-code construction in product channels"
-      lean: "CharpenayZeroError.double_blowup_product_channel_zero_error_code"
+      note: "Proves Rep -> Kraft, Par & ConfusableJoin closure, Kraft -> Upper, and Fit -> Upper |Y|."
+    - source: "Exact capacities and Haemers/Lovasz bounds on the 27-line Schlafli cubic-surface graphs"
+      lean: "CharpenayZeroError.schlafli_27_lines_haemers_and_exact_parallel_capacity"
       module: "Solution"
       status: "proved"
-      note: "Proves pairwise WordApart zero-error distinguishability and additive block rate for M_0 * M_1 * M_2 double-blowup codes in ProductJoinChannel G."
-    - source: "62/63-vertex relative-rate non-reconstruction and 74-vertex all-blocklength weighted rate gap"
-      lean: "CharpenayZeroError.charpenay_relative_capacity_and_74_vertex_gap"
+      note: "Proves Upper G0 7, Upper G1 8, Kraft B (1/9), Kraft S (1/3), Exact S 3, and Exact (Par S (CompleteSep 8)) 24."
+    - source: "Operational L_infty-typical zero-error code rate bounds and strict constant-composition sub-multiplicativity"
+      lean: "CharpenayZeroError.operational_typical_code_bounds_and_strict_marginal_obstruction"
       module: "Solution"
       status: "proved"
-      note: "Proves disjoint optimal coupling sets under identical input support, an injective non-factor-optimal continuum of maximizers, and strict gamma * log_2(9/7) > gamma^2 * log_2(9/7) > 0 block-rate gaps on the 74-vertex channel family."
-    - source: "Kneser hypergraph list-confusion channel: exact fractional capacity vs. pairwise blindness"
-      lean: "CharpenayZeroError.kneser_hypergraph_list_vs_pairwise_zero_error_gap"
-      module: "Solution"
-      status: "proved"
-      note: "Proves pairwise intersections of (k+1)-lists, exact resolving subalphabet size k+1, and exact maximum fractional list-packing rate IsGreatest = log_2((2k+1)/(k+1)) in (0, 1)."
+      note: "Proves exponential Kraft typical-code upper bound and strict |A| < m^|I| sub-multiplicativity for nontrivial 0-typical parallel codes."
 
 acknowledgements: >-
   Lean 4 (v4.37.1), Mathlib4, leanprover/comparator, and the Palomar Registry maintainers.

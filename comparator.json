@@ -2,10 +2,9 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "CharpenayZeroError.schlaefli_haemers_all_blocklength_capacity_separation",
-    "CharpenayZeroError.double_blowup_product_channel_zero_error_code",
-    "CharpenayZeroError.charpenay_relative_capacity_and_74_vertex_gap",
-    "CharpenayZeroError.kneser_hypergraph_list_vs_pairwise_zero_error_gap"
+    "CharpenayZeroError.orthonormal_kraft_and_biorthogonal_haemers_bounds",
+    "CharpenayZeroError.schlafli_27_lines_haemers_and_exact_parallel_capacity",
+    "CharpenayZeroError.operational_typical_code_bounds_and_strict_marginal_obstruction"
   ],
   "definition_names": [],
   "permitted_axioms": [
